@@ -1,0 +1,92 @@
+===== post-cutoff read-only state check (GIT_OPTIONAL_LOCKS=0) =====
+2026-12-26 02:17:54 +0800
+--- rev-parse HEAD main + key branches
+ae7369dcd34f1050005a3ea52f39023722464806
+ae7369dcd34f1050005a3ea52f39023722464806
+7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf
+ae7369dcd34f1050005a3ea52f39023722464806
+3470727cfa5b691976ef459749c27adf5e878dee
+--- symbolic-ref HEAD
+refs/heads/main
+--- log -4 main
+ae7369dcd34f1050005a3ea52f39023722464806 2026-12-26 02:10:24 +0800 chore(legacy): sync remediation-010, voice-012, Launcher V2 plan and portfolio overview (104 snapshots)
+3470727cfa5b691976ef459749c27adf5e878dee 2026-12-26 01:50:58 +0800 chore: summarize and plan current code; import remediation-007~009, P0 remediation delivery, V0.2 engineering prototypes and plans (100 snapshots)
+e5c46de77e8b5d121790d1b9c49f9a15d457348b 2026-12-25 23:49:51 +0800 chore(legacy): organize current code — sync RC1 remediation-005/006 and delivery patches (92 snapshots)
+466ffe09bc1f371830700996263e07d287c8d645 2026-12-25 22:53:25 +0800 docs(legacy): note rc1-review-004 dist files are force-tracked
+--- refs count
+50
+--- status --porcelain
+status_line_count=0
+--- worktree list
+/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit            074f58e [main]
+/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit-v2-round2  3470727 [work/launcher-v2-round2]
+--- reflog HEAD last 6
+e5c46de77e8b5d121790d1b9c49f9a15d457348b c80149b5e3870accfade0e70ea0607ebe2a360ff MG4X Lab <mg4x-lab@local> 1798220243 +0800	checkout: moving from main to work/core-v0.2
+c80149b5e3870accfade0e70ea0607ebe2a360ff 7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf MG4X Local Checkpoint <mg4x-local@example.invalid> 1798220255 +0800	commit: chore(engineering): adapt V0.2 test runner and P0 read-only scanner to unified repo layout
+7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf e5c46de77e8b5d121790d1b9c49f9a15d457348b MG4X Lab <mg4x-lab@local> 1798220373 +0800	checkout: moving from work/core-v0.2 to main
+e5c46de77e8b5d121790d1b9c49f9a15d457348b 3470727cfa5b691976ef459749c27adf5e878dee MG4X Lab <mg4x-lab@local> 1798221058 +0800	commit: chore: summarize and plan current code; import remediation-007~009, P0 remediation delivery, V0.2 engineering prototypes and plans (100 snapshots)
+3470727cfa5b691976ef459749c27adf5e878dee ae7369dcd34f1050005a3ea52f39023722464806 MG4X Lab <mg4x-lab@local> 1798222224 +0800	commit: chore(legacy): sync remediation-010, voice-012, Launcher V2 plan and portfolio overview (104 snapshots)
+ae7369dcd34f1050005a3ea52f39023722464806 074f58e047bf6a78107ae27e39a9352bf2206147 MG4X Lab <mg4x-lab@local> 1798222674 +0800	commit: chore(legacy): sync voice-013 copilot integration branch and delivery (106 snapshots)
+--- logs mtime
+2026-12-26 02:17:54.6890380000 8282 .git/logs/HEAD
+2026-12-26 02:17:54.6921450000 2370 .git/logs/refs/heads/main
+2026-12-26 02:17:54.7871150000 1741 .git/logs/refs/heads/work/source-unification
+--- appended after background task completed (2026-12-26 02:21:35) ---
+tree 41f1cd586b591bf1369274e171e2ad9e436201a7
+parent ae7369dcd34f1050005a3ea52f39023722464806
+author MG4X Lab <mg4x-lab@local> 1798222674 +0800
+committer MG4X Lab <mg4x-lab@local> 1798222674 +0800
+
+chore(legacy): sync voice-013 copilot integration branch and delivery (106 snapshots)
+--- show --stat 074f58e0
+074f58e047bf6a78107ae27e39a9352bf2206147 ae7369dcd34f1050005a3ea52f39023722464806 2026-12-26 02:17:54 +0800 chore(legacy): sync voice-013 copilot integration branch and delivery (106 snapshots)
+
+ README.md                                          |    6 +-
+ docs/CODE_INDEX.md                                 |   16 +-
+ docs/CURRENT_CODE_SUMMARY_AND_PLAN.md              |   20 +-
+ docs/SOURCE_CONSOLIDATION_REPORT.md                |    5 +-
+ legacy/IMPORT_MANIFEST.json                        |   86 +
+ legacy/IMPORT_MANIFEST.tsv                         |    2 +
+ .../voice-013-copilot-integration/.gitignore       |    9 +
+ .../voice-013-copilot-integration/README.md        |   59 +
+ .../android-app/build.gradle                       |   81 +
+ .../android-app/src/main/AndroidManifest.xml       |   53 +
+ .../src/main/assets/sherpa/zh14m/hotwords.txt      |    1 +
+ .../src/main/assets/sherpa/zh14m/test_0.wav        |  Bin 0 -> 179646 bytes
+ .../src/main/assets/sherpa/zh14m/tokens.txt         | 5539 ++++++++++++++++++++
+ .../com/mg4x/copilot/app/CopilotApplication.java   |   32 +
+ .../java/com/mg4x/copilot/app/MainActivity.java   |  151 +
+ .../mg4x/copilot/asr/AndroidSherpaAsrEngine.java  |  355 ++
+ .../mg4x/copilot/host/AndroidAudioFocusPort.java  |   40 +
+ .../mg4x/copilot/host/AndroidLifecyclePort.java  |   61 +
+--- show --stat --format='%H %P %ci %s' 074f58e047bf6a78107ae27e39a9352bf2206147 | tail -3
+ ...212\266\346\200\201\347\237\251\351\230\265.md" |   39 +
+ legacy/README.md                                   |    8 +-
+ 326 files changed, 49616 insertions(+), 24 deletions(-)
+--- name-status ae7369dc..074f58e0
+M	README.md
+M	docs/CODE_INDEX.md
+M	docs/CURRENT_CODE_SUMMARY_AND_PLAN.md
+M	docs/SOURCE_CONSOLIDATION_REPORT.md
+M	legacy/IMPORT_MANIFEST.json
+M	legacy/IMPORT_MANIFEST.tsv
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/.gitignore
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/README.md
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/build.gradle
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/AndroidManifest.xml
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/assets/sherpa/zh14m/hotwords.txt
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/assets/sherpa/zh14m/test_0.wav
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/assets/sherpa/zh14m/tokens.txt
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/app/CopilotApplication.java
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/app/MainActivity.java
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/asr/AndroidSherpaAsrEngine.java
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/host/AndroidAudioFocusPort.java
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/host/AndroidLifecyclePort.java
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/host/AndroidMicrophonePort.java
+A	legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/android-app/src/main/java/com/mg4x/copilot/host/AndroidPermissionPort.java
+--- rev-list count e5c46de..main
+3
+--- date check epoch 1798222674
+2026-12-26 02:17:54+08:00
+--- status now
+count=0

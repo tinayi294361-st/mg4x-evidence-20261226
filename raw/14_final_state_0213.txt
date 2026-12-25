@@ -1,0 +1,78 @@
+== final capture time ==
+2026-12-26 02:13:51 +0800
+== HEAD ==
+refs/heads/main
+ae7369dcd34f1050005a3ea52f39023722464806
+== refs count ==
+50
+== refs/heads ==
+ae7369dcd34f1050005a3ea52f39023722464806 refs/heads/main
+7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf refs/heads/work/core-v0.2
+3470727cfa5b691976ef459749c27adf5e878dee refs/heads/work/launcher-v2-round2
+763dc8cfd38c85fc5e0f6ef3a7107d8c6a548883 refs/heads/work/phase2.2-adapters
+98951ac818e53ddce2b4818cef148bd471c078a7 refs/heads/work/phase2.2-cockpit-core
+55752b0a2c37611406551a839ba40c2a2b1f8ee9 refs/heads/work/phase2.2-dp13-instrument
+84d801a5f030c7d1a9af66036ff7020e77474374 refs/heads/work/phase2.2-integration
+56f4f9b156c85d754f23078faf3aefce898d9388 refs/heads/work/phase2.2-launcher-integration
+ae7369dcd34f1050005a3ea52f39023722464806 refs/heads/work/source-unification
+== reflog -10 ==
+ae7369d HEAD@{2026-12-26T02:10:24+08:00}: commit: chore(legacy): sync remediation-010, voice-012, Launcher V2 plan and portfolio overview (104 snapshots)
+3470727 HEAD@{2026-12-26T01:50:58+08:00}: commit: chore: summarize and plan current code; import remediation-007~009, P0 remediation delivery, V0.2 engineering prototypes and plans (100 snapshots)
+e5c46de HEAD@{2026-12-26T01:39:33+08:00}: checkout: moving from work/core-v0.2 to main
+7a9fc0d HEAD@{2026-12-26T01:37:35+08:00}: commit: chore(engineering): adapt V0.2 test runner and P0 read-only scanner to unified repo layout
+c80149b HEAD@{2026-12-26T01:37:23+08:00}: checkout: moving from main to work/core-v0.2
+e5c46de HEAD@{2026-12-26T01:33:16+08:00}: checkout: moving from work/core-v0.2 to main
+c80149b HEAD@{2026-12-26T01:33:14+08:00}: cherry-pick: test(tools): add reproducible V0.2 test runner and read-only P0 scanner
+2a80ad4 HEAD@{2026-12-26T01:33:14+08:00}: cherry-pick: test(launcher): add Launcher and DP13 fallback prototype
+419a641 HEAD@{2026-12-26T01:33:13+08:00}: cherry-pick: test(data): add provenance-gated data adapters prototype
+7591418 HEAD@{2026-12-26T01:33:13+08:00}: cherry-pick: test(ai-voice): add unified AI and voice prototype
+== work/source-unification log tail ==
+466ffe09bc1f371830700996263e07d287c8d645 e5c46de77e8b5d121790d1b9c49f9a15d457348b MG4X Lab <mg4x-lab@local> 1798213791 +0800	branch: Reset to main
+e5c46de77e8b5d121790d1b9c49f9a15d457348b 3470727cfa5b691976ef459749c27adf5e878dee MG4X Lab <mg4x-lab@local> 1798221143 +0800	branch: Reset to main
+3470727cfa5b691976ef459749c27adf5e878dee ae7369dcd34f1050005a3ea52f39023722464806 MG4X Lab <mg4x-lab@local> 1798222224 +0800	branch: Reset to main
+== work/launcher-v2-round2 log ==
+0000000000000000000000000000000000000000 3470727cfa5b691976ef459749c27adf5e878dee MG4X Lab <mg4x-lab@local> 1798221976 +0800	branch: Created from 3470727
+== status ==
+# branch.oid ae7369dcd34f1050005a3ea52f39023722464806
+# branch.head main
+1 .M N... 100644 100644 100644 1738b39a8d8d02d4ce81d13ae9cad294d6a26940 1738b39a8d8d02d4ce81d13ae9cad294d6a26940 legacy/IMPORT_MANIFEST.json
+1 .M N... 100644 100644 100644 cd471f70530f3149234647170781510626d17261 cd471f70530f3149234647170781510626d17261 legacy/IMPORT_MANIFEST.tsv
+1 .M N... 100644 100644 100644 3e03d6279a57b836d688f11f7573e4efe51959d4 3e03d6279a57b836d688f11f7573e4efe51959d4 legacy/README.md
+? legacy/MG4X-NavVoice-Lab/branches/voice-013-copilot-integration/
+? legacy/MG4X-NavVoice-Lab/deliverables/voice-copilot-integration-013/
+== worktree list ==
+/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit            ae7369d [main]
+/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit-v2-round2  3470727 [work/launcher-v2-round2]
+== ae7369dc ==
+tree 5ca9ee373fdb488ee38281c9031d3d8e7aa0d535
+parent 3470727cfa5b691976ef459749c27adf5e878dee
+author MG4X Lab <mg4x-lab@local> 1798222224 +0800
+committer MG4X Lab <mg4x-lab@local> 1798222224 +0800
+
+chore(legacy): sync remediation-010, voice-012, Launcher V2 plan and portfolio overview (104 snapshots)
+== stat ae7369dc ==
+ 599 files changed, 119605 insertions(+), 24 deletions(-)
+== diff name-status 3470727c..ae7369dc non-A ==
+M	README.md
+M	docs/CODE_INDEX.md
+M	docs/CURRENT_CODE_SUMMARY_AND_PLAN.md
+M	docs/SOURCE_CONSOLIDATION_REPORT.md
+M	docs/plans/README.md
+M	legacy/IMPORT_MANIFEST.json
+M	legacy/IMPORT_MANIFEST.tsv
+M	legacy/README.md
+== diff numstat non-A ==
+5	4	README.md
+13	9	docs/CODE_INDEX.md
+21	6	docs/CURRENT_CODE_SUMMARY_AND_PLAN.md
+8	2	docs/SOURCE_CONSOLIDATION_REPORT.md
+2	0	docs/plans/README.md
+171	0	legacy/IMPORT_MANIFEST.json
+4	0	legacy/IMPORT_MANIFEST.tsv
+7	3	legacy/README.md
+== rev-list count e5..main ==
+2
+== merge-base main core-v0.2 ==
+e5c46de77e8b5d121790d1b9c49f9a15d457348b
+== rev-list --left-right --count main...work/core-v0.2 ==
+2	6
