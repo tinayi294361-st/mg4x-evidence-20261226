@@ -36,6 +36,13 @@
 |---|---|
 | [总览正文](OVERVIEW/MG4X_全项目总览_20261226.md) | MG4X 510 全项目总览：16 个项目条目、92 源码快照、状态与门禁、文件地图、阅读入口、给 Muse / GPT |
 
+### 完整索引
+
+| 文件 | 说明 |
+|---|---|
+| [MANIFEST.md](MANIFEST.md) | 全文件清单：GitHub 路径、本地字节数、本地 SHA-256、大文件 aka 入口、关键 Git 对象身份 |
+| [raw/README.md](raw/README.md) | 17 个 raw 原始证据的路径/大小/SHA-256；15 个已逐字节入库，10 与 12 见 aka |
+
 ### MG4X-REPO-INTEGRITY-INCIDENT-001 规定交付物（9 份）
 
 | # | 文件 | 内容 |
@@ -66,16 +73,20 @@
 
 > 两份报告均为原文件逐字节副本（匿名下载后 SHA-256 与本地原件一致），未作任何删改。它们是被审查的原始交付物，正文结论仍待 ChatGPT / Muse 独立复核，本仓库不替其背书。
 
-### 大体积原始文件（未逐字入库，附可访问入口）
+### raw 原始证据（已入库 15 / 17）
 
-`UNTRACKED_FILE_SHA256.csv` 全量 1,243 行（419,310 B）、`raw/00`–`raw/16` 原始证据全文与 `MG4X_统一证据全文_20261226.md`（873,701 B）因体量原因未在 GitHub 逐字提交，入口与 SHA-256 见 [05 说明页](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md)：
+`raw/` 下已直接入库 15 个逐字节一致的只读采集文件：`00`–`09`、`11`、`13`–`16`（git refs 全表、`.git/logs/HEAD` 原文、`7a9fc0da` 与 `3470727c` 取证、工作树状态、wave-1/wave-2 复核、E0 摘录、02:13/02:17 状态）。完整清单见 [raw/README.md](raw/README.md)。
 
-- 原始 `UNTRACKED_FILE_SHA256.csv`：<https://aka.doubaocdn.com/s/PcGw9l6aTu>
+未入库的两个 raw 文件及大体积文件：
+
+- `raw/10_wave2_untracked_files_sha256.csv`（172,290 B，SHA-256 `90b069a4ab1efa7dfc63b1afb637924821a7af2a62e641bd8e30360b96ca0cf2`）
+- `raw/12_writer_session_evidence.md`（60,998 B，SHA-256 `184f5e69393aa687395f57e60318ef049166c4ee95b1aa2e53db99351a89f7e6`）
+- `UNTRACKED_FILE_SHA256.csv` 全量 1,243 行（419,310 B）：<https://aka.doubaocdn.com/s/PcGw9l6aTu>
 - 完整证据包 ZIP（含 raw/00–16 + SHA256SUMS）：<https://aka.doubaocdn.com/s/5xasSQDO9J>
 - 合并全文 Markdown（874 KB）：<https://aka.doubaocdn.com/s/8S0p3bNIRF>
 - 统一证据门户单页 HTML：<https://aka.doubaocdn.com/s/eWp928H4KW>
 
-> 校验说明：本仓库 Markdown 为便于浏览的文本副本；**字节级完整性校验以完整证据包内的原文件与 `SHA256SUMS.txt` 为准**（`sha256sum -c SHA256SUMS.txt`）。
+> 校验说明：本仓库 Markdown 为便于浏览的文本副本；**字节级完整性校验以 `MANIFEST.md` 所列本地 SHA-256 及完整证据包内的原文件与 `SHA256SUMS.txt` 为准**（`sha256sum -c SHA256SUMS.txt`）。
 
 ---
 
