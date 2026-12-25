@@ -4,6 +4,8 @@
 
 ## 1. 总览与两份被审查原始报告
 
+完整原始交付包目录见 `REFERENCES/README.md`（P0-REVIEW-05 全量、RC1-REMEDIATION-010 全量、RC1-005…009 reports）。
+
 | GitHub 路径 | 本地文件 | 字节 | SHA-256 |
 |---|---|---:|---|
 | `OVERVIEW/MG4X_全项目总览_20261226.md` | `MG4X_全项目总览_20261226.md` | 22,946 | `5e83a88c0b7a186f77a0870442bae8ded80aeeb8e9f520f8f601a79534a5dd4b` |

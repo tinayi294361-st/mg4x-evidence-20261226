@@ -64,7 +64,9 @@
 | [README.md（证据目录）](DELIVERABLES/10_README_evidence_dir.md) | 证据目录说明、目录结构、复核方法 |
 | [EXECUTION_RECORD.md](DELIVERABLES/11_EXECUTION_RECORD.md) | 调查执行记录（含 01:35 `index.lock` 可能自身来源的自我披露） |
 
-### 两份原始报告（独立复核入口，逐字节原文）
+### 原始报告与完整交付包（独立复核入口，逐字节原文）
+
+> 完整目录索引见 [REFERENCES/README.md](REFERENCES/README.md)：P0-REVIEW-05 全部 21 个文件、RC1-REMEDIATION-010 全部 32 个文件、RC1-REMEDIATION-005…009 的 65 份报告。
 
 | 文件 | 说明 |
 |---|---|
