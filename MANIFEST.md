@@ -41,9 +41,9 @@
 | `LARGE/MG4X_统一证据全文_20261226.md`（合并全文） | 873,701 | `3995fd055261a59820477a93174ae9c4e6aa399e008043b7324e02c137524692` |
 | `LARGE/MG4X_统一证据总览_20261226.html`（单页门户） | 1,439,819 | `d3f810b61a24ac2542039ca95f02f12005dea4373d5d464fe6fb59a01872c441` |
 | `LARGE/MG4X_全项目总览_20261226.html` | 74,442 | `84d1d2bc3459b40353bef11d0a2e667997b61bdfc7288bc2c1e79ea91aa6b82b` |
-| `build_mg4x_portal.py`（非证据，未入库） | 35,755 | `56faa0029cfcae4e9d23e804513d7521576e7090c2e54ac414278d8b3aff0791` |
+| `LARGE/build_mg4x_portal.py`（非证据，生成脚本） | 35,755 | `56faa0029cfcae4e9d23e804513d7521576e7090c2e54ac414278d8b3aff0791` |
 
-> 上述 5 个 `LARGE/` 文件的 GitHub blob SHA 与本地 `git hash-object` 一一一致，内容由 GitHub Actions 下载后经 `sha256sum -c` 校验再提交（workflow run #1 completed successfully）。
+> 上述 6 个 `LARGE/` 文件的 GitHub blob SHA 与本地 `git hash-object` 一一一致；除脚本外，5 个证据文件由 GitHub Actions 下载后经 `sha256sum -c` 校验再提交（workflow run #1/#2 completed successfully）。
 
 ## 5. 关键 Git 对象身份（供复核）
 
