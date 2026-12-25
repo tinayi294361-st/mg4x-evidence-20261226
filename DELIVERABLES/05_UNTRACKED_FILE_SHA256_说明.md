@@ -1,3 +1,5 @@
+> **更新（2026-12-26）**：1,243 行全表现已入库，见 [`LARGE/UNTRACKED_FILE_SHA256.csv`](../LARGE/UNTRACKED_FILE_SHA256.csv)（419,310 B，SHA-256 `ca60d700538c54c90a48cb27fc0df60e70ea8ce77ac13a396611654df5b5a596`），GitHub blob 与本地 `git hash-object` 一致。下文“为什么这里没有 1,243 行全表”为当时的历史说明，现已过时；aka 链接保留作镜像。
+
 # UNTRACKED_FILE_SHA256.csv 说明（第 5 项交付物）
 
 本文件是 9 项交付物中第 5 项 `UNTRACKED_FILE_SHA256.csv` 的 GitHub 可读说明页。
@@ -8,7 +10,8 @@
 
 | 获取方式 | 地址 |
 |---|---|
-| 直接下载（aka 直链，公开可读） | https://aka.doubaocdn.com/s/PcGw9l6aTu |
+| GitHub 仓库全文（已入库） | [`LARGE/UNTRACKED_FILE_SHA256.csv`](../LARGE/UNTRACKED_FILE_SHA256.csv) |
+| 直接下载（aka 直链，公开可读，镜像） | https://aka.doubaocdn.com/s/PcGw9l6aTu |
 | 完整证据包 ZIP（含本 CSV + raw/00–16 + SHA256SUMS） | https://aka.doubaocdn.com/s/5xasSQDO9J |
 | 合并全文 Markdown（874 KB，含全部交付物正文） | https://aka.doubaocdn.com/s/8S0p3bNIRF |
 | 统一证据门户单页 HTML | https://aka.doubaocdn.com/s/eWp928H4KW |
