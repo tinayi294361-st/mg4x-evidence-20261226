@@ -1,0 +1,41 @@
+name: Import large evidence files
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-large-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-large:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify, commit
+        run: |
+          set -euo pipefail
+          mkdir -p LARGE
+          curl -fsSL "https://aka.doubaocdn.com/s/PmgDVEzSdv" -o "raw/10_wave2_untracked_files_sha256.csv"
+          curl -fsSL "https://aka.doubaocdn.com/s/JZ7yTlZwjT" -o "raw/12_writer_session_evidence.md"
+          curl -fsSL "https://aka.doubaocdn.com/s/PcGw9l6aTu" -o "LARGE/UNTRACKED_FILE_SHA256.csv"
+          curl -fsSL "https://aka.doubaocdn.com/s/5xasSQDO9J" -o "LARGE/MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip"
+          curl -fsSL "https://aka.doubaocdn.com/s/8S0p3bNIRF" -o "LARGE/MG4X_统一证据全文_20261226.md"
+          curl -fsSL "https://aka.doubaocdn.com/s/eWp928H4KW" -o "LARGE/MG4X_统一证据总览_20261226.html"
+          curl -fsSL "https://aka.doubaocdn.com/s/Vx2voq9DXU" -o "LARGE/MG4X_全项目总览_20261226.html"
+          cat > /tmp/expected.sha256 <<'EOF'
+          90b069a4ab1efa7dfc63b1afb637924821a7af2a62e641bd8e30360b96ca0cf2  raw/10_wave2_untracked_files_sha256.csv
+          184f5e69393aa687395f57e60318ef049166c4ee95b1aa2e53db99351a89f7e6  raw/12_writer_session_evidence.md
+          ca60d700538c54c90a48cb27fc0df60e70ea8ce77ac13a396611654df5b5a596  LARGE/UNTRACKED_FILE_SHA256.csv
+          0018f7fc90624a9bdac7411b79fa1a75a28965fc74456314318a93c22bd88c3a  LARGE/MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip
+          3995fd055261a59820477a93174ae9c4e6aa399e008043b7324e02c137524692  LARGE/MG4X_统一证据全文_20261226.md
+          d3f810b61a24ac2542039ca95f02f12005dea4373d5d464fe6fb59a01872c441  LARGE/MG4X_统一证据总览_20261226.html
+          84d1d2bc3459b40353bef11d0a2e667997b61bdfc7288bc2c1e79ea91aa6b82b  LARGE/MG4X_全项目总览_20261226.html
+          EOF
+          sha256sum -c /tmp/expected.sha256
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add raw/10_wave2_untracked_files_sha256.csv raw/12_writer_session_evidence.md LARGE
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "chore(evidence): import 7 large files (sha256 verified)" && git push; fi
