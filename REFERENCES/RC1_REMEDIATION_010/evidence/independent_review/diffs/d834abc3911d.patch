@@ -1,0 +1,29 @@
+commit d834abc3911d11b6b1ef07b07285720f7cc302ba
+Author:     Doubao Lab <doubao-lab@local>
+AuthorDate: Fri Dec 25 23:24:47 2026 +0800
+Commit:     Doubao Lab <doubao-lab@local>
+CommitDate: Fri Dec 25 23:24:47 2026 +0800
+
+    fix(ci-006): correct so entry key and clean ephemeral signing dir before test signing
+
+diff --git a/release-pipeline/ci/release_006_pipeline.py b/release-pipeline/ci/release_006_pipeline.py
+index 965e49b..0e37463 100644
+--- a/release-pipeline/ci/release_006_pipeline.py
++++ b/release-pipeline/ci/release_006_pipeline.py
+@@ -268,6 +268,7 @@ def main(argv=None):
+ 
+     # test-only ephemeral signing cert (never production)
+     keys_dir = os.path.join(work, "test-signing-keys")
++    shutil.rmtree(keys_dir, ignore_errors=True)
+     os.makedirs(keys_dir, exist_ok=True)
+     ks = os.path.join(keys_dir, "review006-test-only.jks")
+     storepass = "Review006TestOnly!"
+@@ -376,7 +377,7 @@ def main(argv=None):
+         "d8_r8_version": "see build log", "apk_path": "apk/signed-test-only-006.apk",
+         "apk_sha256": signed_sha, "signer_cert_sha256": cert_sha,
+         "signer_subject": vinfo.get("dn", ""), "abi_list": ["arm64-v8a"],
+-        "native_libs": [e["name"] for e in pre.get("so_entries", [])],
++        "native_libs": [e["entry"] for e in pre.get("so_entries", [])],
+         "dependency_lock": "ci-006-unused.lock", "test_results": "ci-006-test-only",
+         "independent_review": "ci-006-test-only-not-reviewed",
+         "approved_by": "ci-006-test-only-harness", "approved_at": utc_now(),

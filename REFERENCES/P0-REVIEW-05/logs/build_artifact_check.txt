@@ -1,0 +1,33 @@
+=== APK file stat/hash ===
+/home/user/.doubao/agent_mode/workspace/p0_review_04/integrated/app/build/outputs/apk/debug/app-debug.apk 11907652 bytes mtime=2026-12-26 00:33:06.079528000 +0800
+454f0bfa7b84f04a4948c0649b355cea7de084f64bb7b9b8a84b4505f0ee4279  /home/user/.doubao/agent_mode/workspace/p0_review_04/integrated/app/build/outputs/apk/debug/app-debug.apk
+=== recorded debug hash ===
+454f0bfa7b84f04a4948c0649b355cea7de084f64bb7b9b8a84b4505f0ee4279  app/build/outputs/apk/debug/app-debug.apk
+=== apksigner certs (current) ===
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 148a7a04949ddc82c3094f8961a29114333cf01dc12fc87ff203876e1bd5f786
+Signer #1 certificate SHA-1 digest: f51ac2690edd2221e03035fe9de0cb227b806772
+Signer #1 certificate MD5 digest: 78d84f63c48efecd5ec8ccf23dfaef54
+=== recorded certs ===
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 148a7a04949ddc82c3094f8961a29114333cf01dc12fc87ff203876e1bd5f786
+Signer #1 certificate SHA-1 digest: f51ac2690edd2221e03035fe9de0cb227b806772
+Signer #1 certificate MD5 digest: 78d84f63c48efecd5ec8ccf23dfaef54
+=== aapt badging (first 6 lines) ===
+package: name='com.mg4x.appbridge.debug' versionCode='6' versionName='1.2.2-debug' platformBuildVersionName='13' platformBuildVersionCode='33' compileSdkVersion='33' compileSdkVersionCodename='13'
+sdkVersion:'30'
+targetSdkVersion:'33'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='com.mg4x.appbridge.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'AppBridge'
+=== release outputs (current) ===
+release_file_count=0
+=== release absence evidence size ===
+0 /home/user/Doubao/chats/38461970002679042/P0-REVIEW-04/evidence/release_apk_absence.txt
+=== release log key lines ===
+80:> Release signing is not configured. Missing/invalid: KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+88:BUILD FAILED in 1m 50s
+90:EXIT_CODE=1
+=== XML time vs commit time ===
+commit_date=2026-12-26T00:27:14+08:00 unix=1798216034
+APK mtime epoch: 1798216386

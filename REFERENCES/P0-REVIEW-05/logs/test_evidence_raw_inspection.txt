@@ -1,0 +1,376 @@
+===== gradle_full_unit_tests.log (mtime: 2026-12-26 00:29:11.373968000 +0800, bytes: 6766) =====
+--- head
+JAVA_HOME=/home/user/tools/jdk17 ANDROID_HOME=/home/user/tools/android-sdk
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+
+------------------------------------------------------------
+Gradle 8.2
+------------------------------------------------------------
+--- command/exit markers
+1:JAVA_HOME=/home/user/tools/jdk17 ANDROID_HOME=/home/user/tools/android-sdk
+17:$ gradle --no-daemon --offline :app:testDebugUnitTest
+78:BUILD SUCCESSFUL in 1m 44s
+80:EXIT_CODE=0
+--- tail
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 1m 44s
+29 actionable tasks: 29 executed
+EXIT_CODE=0
+
+===== test_01_openapp_gate.log (mtime: 2026-12-26 00:30:02.990774000 +0800, bytes: 2224) =====
+--- head
+$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.launch.OpenAppGateTest' --tests 'com.mg4x.appbridge.launch.LaunchCoordinatorTest'
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+--- command/exit markers
+1:$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.launch.OpenAppGateTest' --tests 'com.mg4x.appbridge.launch.LaunchCoordinatorTest'
+41:BUILD SUCCESSFUL in 38s
+43:EXIT_CODE=0
+--- tail
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 38s
+29 actionable tasks: 2 executed, 27 up-to-date
+EXIT_CODE=0
+
+===== test_02_entries_shortcuts.log (mtime: 2026-12-26 00:30:47.320908000 +0800, bytes: 2231) =====
+--- head
+$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.launch.OpenAppEntryGateTest' --tests 'com.mg4x.appbridge.launch.OpenAppArchitectureTest'
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+--- command/exit markers
+1:$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.launch.OpenAppEntryGateTest' --tests 'com.mg4x.appbridge.launch.OpenAppArchitectureTest'
+41:BUILD SUCCESSFUL in 39s
+43:EXIT_CODE=0
+--- tail
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 39s
+29 actionable tasks: 2 executed, 27 up-to-date
+EXIT_CODE=0
+
+===== test_03_check_app_readonly.log (mtime: 2026-12-26 00:31:29.873156000 +0800, bytes: 2391) =====
+--- head
+$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.task.TaskEngineTest' --tests 'com.mg4x.appbridge.task.TaskValidatorTest' --tests 'com.mg4x.appbridge.security.SecureBridgeRequestGateTest' --tests 'com.mg4x.appbridge.launch.OpenAppEntryGateTest.checkAppTaskRemainsReadOnlyAndNeverStartsApplication'
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+--- command/exit markers
+1:$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.task.TaskEngineTest' --tests 'com.mg4x.appbridge.task.TaskValidatorTest' --tests 'com.mg4x.appbridge.security.SecureBridgeRequestGateTest' --tests 'com.mg4x.appbridge.launch.OpenAppEntryGateTest.checkAppTaskRemainsReadOnlyAndNeverStartsApplication'
+41:BUILD SUCCESSFUL in 37s
+43:EXIT_CODE=0
+--- tail
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 37s
+29 actionable tasks: 2 executed, 27 up-to-date
+EXIT_CODE=0
+
+===== test_04_v2_signing_verification.log (mtime: 2026-12-26 00:32:14.518413000 +0800, bytes: 2413) =====
+--- head
+$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.launch.CallerVerifierTest' --tests 'com.mg4x.appbridge.launch.CallerPolicyTest' --tests 'com.mg4x.appbridge.security.SecureBridgeRequestGateTest' --tests 'com.mg4x.appbridge.launch.OpenAppEntryGateTest.v2ExternalIntentOpenAppWithoutTrustedCallerIsDeniedAndDoesNotLaunch'
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+--- command/exit markers
+1:$ gradle --no-daemon --offline :app:testDebugUnitTest --tests 'com.mg4x.appbridge.launch.CallerVerifierTest' --tests 'com.mg4x.appbridge.launch.CallerPolicyTest' --tests 'com.mg4x.appbridge.security.SecureBridgeRequestGateTest' --tests 'com.mg4x.appbridge.launch.OpenAppEntryGateTest.v2ExternalIntentOpenAppWithoutTrustedCallerIsDeniedAndDoesNotLaunch'
+41:BUILD SUCCESSFUL in 39s
+43:EXIT_CODE=0
+--- tail
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 39s
+29 actionable tasks: 2 executed, 27 up-to-date
+EXIT_CODE=0
+
+===== ci_version_node_tests.log (mtime: 2026-12-26 00:27:18.572479000 +0800, bytes: 2702) =====
+--- head
+$ node --test tools/versioning.test.mjs
+TAP version 13
+# Subtest: T01 normal version: Gradle 1.2.1/5 + dynamic workflow passes
+ok 1 - T01 normal version: Gradle 1.2.1/5 + dynamic workflow passes
+  ---
+  duration_ms: 2.426892
+  type: 'test'
+  ...
+--- command/exit markers
+1:$ node --test tools/versioning.test.mjs
+82:# tests 13
+84:# pass 13
+85:# fail 0
+90:EXIT_CODE=0
+--- tail
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 254.022709
+EXIT_CODE=0
+
+===== ci_version_read_version.log (mtime: 2026-12-26 00:27:18.617093000 +0800, bytes: 76) =====
+--- head
+$ node tools/read-version.mjs
+version_name=1.2.2
+version_code=6
+EXIT_CODE=0
+--- command/exit markers
+1:$ node tools/read-version.mjs
+4:EXIT_CODE=0
+--- tail
+$ node tools/read-version.mjs
+version_name=1.2.2
+version_code=6
+EXIT_CODE=0
+
+===== ci_version_check.log (mtime: 2026-12-26 00:27:18.664196000 +0800, bytes: 337) =====
+--- head
+$ node tools/version-check.mjs .
+{
+  "ok": true,
+  "gradle": {
+    "ok": true,
+    "versionName": "1.2.2",
+    "versionCode": 6,
+    "errors": []
+--- command/exit markers
+1:$ node tools/version-check.mjs .
+20:EXIT_CODE=0
+--- tail
+  },
+  "workflow": {
+    "ok": true,
+    "mode": "debug-only",
+    "dynamic": false,
+    "artifactBound": false,
+    "literalVersions": [],
+    "errors": []
+  },
+  "errors": []
+}
+EXIT_CODE=0
+
+===== verify_project.log (mtime: 2026-12-26 00:27:19.347317000 +0800, bytes: 12464) =====
+--- head
+$ node tools/verify_project.mjs
+PASS  required: build.gradle.kts
+PASS  required: settings.gradle.kts
+PASS  required: app/build.gradle.kts
+PASS  required: app/src/main/AndroidManifest.xml
+PASS  required: app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt
+PASS  required: app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt
+PASS  required: app/src/main/kotlin/com/mg4x/appbridge/ui/AppListAdapter.kt
+--- command/exit markers
+1:$ node tools/verify_project.mjs
+198:TOTAL 195  FAILED 0  FILES 119
+199:EXIT_CODE=0
+--- tail
+PASS  task: retry requests fail closed without idempotency contract
+PASS  task: validator bounds task and parameter sizes
+PASS  task: target package format is validated
+PASS  task: storage eviction protects non-terminal tasks
+PASS  task: corrupted task storage is backed up and fails closed
+PASS  task: unknown persisted enum states are not reset to replayable defaults
+PASS  task: task intent writes are synchronous
+PASS  security: dedup intent is synchronously persisted
+PASS  security: dedup persistence failure blocks launch
+
+TOTAL 195  FAILED 0  FILES 119
+EXIT_CODE=0
+
+===== build_06_debug.log (mtime: 2026-12-26 00:33:06.726040000 +0800, bytes: 2303) =====
+--- head
+$ gradle --no-daemon --offline :app:assembleDebug
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+--- command/exit markers
+1:$ gradle --no-daemon --offline :app:assembleDebug
+50:BUILD SUCCESSFUL in 47s
+52:EXIT_CODE=0
+--- tail
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeExtDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+BUILD SUCCESSFUL in 47s
+36 actionable tasks: 16 executed, 20 up-to-date
+EXIT_CODE=0
+
+===== build_07_release_no_creds.log (mtime: 2026-12-26 00:35:02.114370000 +0800, bytes: 7156) =====
+--- head
+$ env -u KEYSTORE_FILE -u KEYSTORE_PASSWORD -u KEY_ALIAS -u KEY_PASSWORD gradle --no-daemon --offline :app:assembleRelease
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsRelease
+--- command/exit markers
+1:$ env -u KEYSTORE_FILE -u KEYSTORE_PASSWORD -u KEY_ALIAS -u KEY_PASSWORD gradle --no-daemon --offline :app:assembleRelease
+88:BUILD FAILED in 1m 50s
+90:EXIT_CODE=1
+--- tail
+Execution failed for task ':app:packageRelease'.
+> Release signing is not configured. Missing/invalid: KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 50s
+41 actionable tasks: 41 executed
+EXIT_CODE=1
+
+===== scan_08_key_material_paths.log (mtime: 2026-12-26 00:35:09.075669000 +0800, bytes: 1117) =====
+--- head
+=== tracked key-material paths (git ls-files) ===
+tracked_key_material_match_count=0
+=== worktree key-material directories/files (excluding .git .gradle build) ===
+=== legacy scripts existence ===
+ABSENT tools/ci_keystore.sh
+ABSENT tools/gen_keystore.sh
+ABSENT signing/appbridge-release.p12
+=== git history paths matching key material ===
+--- command/exit markers
+--- tail
+=== legacy scripts existence ===
+ABSENT tools/ci_keystore.sh
+ABSENT tools/gen_keystore.sh
+ABSENT signing/appbridge-release.p12
+=== git history paths matching key material ===
+NONE
+=== hardcoded signing password scan ===
+tools/verify_project.mjs:175:check('signing: no hardcoded release password', !gradleBuild.includes('storePassword = "appbridge"') && !gradleBuild.includes('keyPassword = "appbridge"'));
+=== legacy script references in active config/build/docs ===
+README.md:20:tools/         verify_project.mjs、state-machine-spec.mjs、probe_device.sh、make_dist.mjs、gen_keystore.sh、ci_keystore.sh
+tools/verify_project.mjs:167:check('ci: no tracked keystore generation', !wf.includes('ci_keystore.sh') && !wf.includes('gen_keystore.sh'));
+tools/verify_project.mjs:177:check('signing: legacy keystore and keygen scripts removed', !exists('signing/appbridge-release.p12') && !exists('tools/gen_keystore.sh') && !exists('tools/ci_keystore.sh'));
+
+===== scan_09_workflow_permissions.log (mtime: 2026-12-26 00:35:14.021051000 +0800, bytes: 3445) =====
+--- head
+=== workflow files ===
+.github/workflows/android-ci.yml
+=== workflow content (android-ci.yml) ===
+     1	name: Android CI (AppBridge)
+     2	
+     3	on:
+     4	  push:
+     5	    branches: [ main ]
+--- command/exit markers
+51:    48	        run: node tools/verify_project.mjs
+54:    51	        run: node tools/state-machine-spec.mjs
+57:    54	        run: gradle --no-daemon :app:testDebugUnitTest
+60:    57	        run: gradle --no-daemon :app:assembleDebug
+--- tail
+gen_keystore.sh          NONE
+secrets\.                NONE
+PRIVATE KEY              NONE
+p12                      NONE
+jks                      NONE
+=== actions pinned ===
+24:        uses: actions/checkout@v4
+29:        uses: actions/setup-java@v4
+35:        uses: android-actions/setup-android@v3
+43:        uses: gradle/actions/setup-gradle@v3
+61:        uses: actions/upload-artifact@v4
+70:        uses: actions/upload-artifact@v4
+
+===== scan_10_production_call_paths.log (mtime: 2026-12-26 00:35:22.852926000 +0800, bytes: 14007) =====
+--- head
+=== 1. OPEN_APP occurrences in production Kotlin ===
+app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeLaunchActivity.kt:14: * 与统一 OPEN_APP 安全门禁（OpenAppGate）。车辆安全上下文缺失时返回 BLOCKED。
+app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeProtocol.kt:16: *   OPEN_APP 通过启动协调器执行；CHECK_APP 通过 Task Engine 做只读检查；其他 action 必须拒绝，不得回落到启动流程。
+app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:32: * OPEN_APP is admitted here then MUST pass the unified OpenAppGate; CHECK_APP
+app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:116:                            Operation.OPEN_APP -> OpenAppGateRuntime.get(applicationContext).request(
+app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:16:/** Unified result of the OPEN_APP security gate. */
+app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:72:        "没有可信车辆安全上下文提供者；OPEN_APP 保持 BLOCKED"
+app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:86:                result.detail.ifBlank { "车辆安全上下文不可用；OPEN_APP 保持 BLOCKED" }
+--- command/exit markers
+--- tail
+app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt:25:                val check = LaunchEngine(appContext).inspect(target)
+app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt:108:            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+
+=== TaskEngine submit/run call sites ===
+app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:145:                                val submitted = engine.submit(task)
+app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:149:                                ) engine.run(taskId) else submitted.task
+app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt:160:        adapter.submit(visible)
+
+=== direct known-target launch calls ===
+app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt:63:        binding.buttonLaunchAmap.setOnClickListener { launchTarget(0) }
+app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt:64:        binding.buttonLaunchSoda.setOnClickListener { launchTarget(1) }
+app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt:77:    private fun launchTarget(index: Int) {
+

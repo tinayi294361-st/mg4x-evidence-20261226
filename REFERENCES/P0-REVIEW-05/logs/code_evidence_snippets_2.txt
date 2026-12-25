@@ -1,0 +1,580 @@
+=== MainActivity relevant lines ===
+    60	
+    61	    private val notificationPermission =
+    62	        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    63	
+    64	    override fun onCreate(savedInstanceState: Bundle?) {
+    65	        super.onCreate(savedInstanceState)
+    66	        binding = ActivityMainBinding.inflate(layoutInflater)
+    67	        setContentView(binding.root)
+    68	
+    69	        adapter = AppListAdapter(
+    70	            onLaunch = { launchApp(it) },
+    71	            onFavorite = { toggleFavorite(it) },
+    72	            onLongClick = { showShortcutDialog(it) },
+    73	            isFavorite = { favorites.contains(it) },
+    74	            isShortcut = { shortcuts.contains(it) }
+    75	        )
+    76	        binding.list.layoutManager = GridLayoutManager(this, 2)
+    77	        binding.list.adapter = adapter
+    78	        binding.list.itemAnimator = null
+   160	        adapter.submit(visible)
+   161	        binding.countText.text = "${visible.size}/${allApps.size}"
+   162	    }
+   163	
+   164	    private fun launchApp(app: AppEntry) {
+   165	        val outcome = InternalUiOpenApp.request(
+   166	            context = applicationContext,
+   167	            targetPackage = app.packageName,
+   168	            source = SOURCE_UI
+   169	        )
+   170	        if (outcome.accepted) {
+   171	            if (prefs.returnNotification) postReturnNotification(app.label)
+   172	        } else {
+   173	            Toast.makeText(
+   174	                this,
+   175	                "启动失败：${outcome.reason}（${outcome.detail.take(80)}）",
+   176	                Toast.LENGTH_LONG
+   177	            ).show()
+   178	        }
+   179	        refreshStatus()
+   180	    }
+   181	
+   182	    private fun refreshStatus() {
+   183	        val latest = logStore.latest()
+   184	        binding.statusText.text = if (latest == null) {
+   185	            "尚未尝试启动。点应用卡片或“打开”；启动结果会记录日志并可在设置中导出。"
+   225	        }
+   226	        val container = FrameLayout(this).apply {
+   227	            setPadding(64, 24, 64, 0)
+   228	            addView(input)
+   229	        }
+   230	        AlertDialog.Builder(this)
+   231	            .setTitle("自定义快捷入口")
+   232	            .setMessage("保存后发布为系统动态快捷方式（长按 AppBridge 图标可见，最多 4 个）。")
+   233	            .setView(container)
+   234	            .setPositiveButton("保存") { _, _ ->
+   235	                val name = input.text?.toString()?.trim().orEmpty().ifEmpty { app.label }
+   236	                shortcuts.put(app.packageName, name.take(24))
+   237	                ShortcutPublisher.publish(this, shortcuts.list())
+   238	                Toast.makeText(this, "快捷入口已保存", Toast.LENGTH_SHORT).show()
+   239	            }
+   240	            .setNegativeButton("取消", null)
+   241	            .show()
+   242	    }
+   243	
+   244	    private fun postReturnNotification(label: String) {
+   245	        if (Build.VERSION.SDK_INT >= 33 &&
+   246	            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+   247	            PackageManager.PERMISSION_GRANTED
+   248	        ) return
+   249	        val nm = getSystemService(NotificationManager::class.java) ?: return
+   250	        if (nm.getNotificationChannel(CHANNEL_RETURN) == null) {
+   251	            nm.createNotificationChannel(
+   252	                NotificationChannel(CHANNEL_RETURN, "返回 AppBridge", NotificationManager.IMPORTANCE_LOW)
+   253	            )
+   254	        }
+   255	        val tap = Intent(this, MainActivity::class.java).apply {
+   256	            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+   257	            putExtra(EXTRA_FROM_NOTIFICATION, true)
+   258	        }
+   259	        val pi = PendingIntent.getActivity(
+   260	            this, 0, tap,
+
+=== SettingsActivity relevant lines ===
+    58	                val count = ShortcutPublisher.publish(this, list)
+    59	                Toast.makeText(this, "已发布 $count 个快捷方式", Toast.LENGTH_SHORT).show()
+    60	            }
+    61	        }
+    62	        binding.buttonCheckTargets.setOnClickListener { renderTargets() }
+    63	        binding.buttonLaunchAmap.setOnClickListener { launchTarget(0) }
+    64	        binding.buttonLaunchSoda.setOnClickListener { launchTarget(1) }
+    65	        binding.buttonBack.setOnClickListener { finish() }
+    66	        binding.apiText.text = getString(R.string.bridge_api_doc)
+    67	        renderLog()
+    68	        renderTargets()
+    69	        renderOem()
+    70	    }
+    71	
+    72	    override fun onResume() {
+    73	        super.onResume()
+    74	        renderLog()
+    75	    }
+    76	
+    77	    private fun launchTarget(index: Int) {
+    78	        val target = KnownTargets.TARGETS.getOrNull(index) ?: return
+    79	        val repo = AppCapabilityRepository(applicationContext)
+    80	        val outcome = InternalUiOpenApp.request(
+    81	            context = applicationContext,
+    82	            targetPackage = target.candidatePackages.first(),
+    83	            source = "settings:target"
+    84	        )
+    85	        if (outcome.accepted) {
+    86	            repo.recordLaunch(target.candidatePackages.first(), outcome.state, outcome.reason, outcome.detail, nowIso())
+    87	            Toast.makeText(this, "${target.displayName}：请求已受理（${outcome.state}）", Toast.LENGTH_SHORT).show()
+    88	        } else {
+    89	            Toast.makeText(this, "${target.displayName}：失败 ${outcome.reason}", Toast.LENGTH_LONG).show()
+    90	        }
+    91	        renderTargets()
+    92	    }
+    93	
+    94	    private fun renderTargets() {
+    95	        val repo = AppCapabilityRepository(applicationContext)
+    96	        val now = nowIso()
+    97	        val results = KnownTargets.checkAll(applicationContext)
+    98	        results.forEach { check ->
+    99	            repo.updateFromTargetCheck(check, VerificationLevel.L3, now)
+   100	        }
+
+=== ShortcutPublisher.kt ===
+     1	package com.mg4x.appbridge.data
+     2	
+     3	import android.content.Context
+     4	import android.content.Intent
+     5	import android.content.pm.ShortcutInfo
+     6	import android.content.pm.ShortcutManager
+     7	import android.graphics.drawable.Icon
+     8	import com.mg4x.appbridge.R
+     9	import com.mg4x.appbridge.bridge.BridgeLaunchActivity
+    10	import com.mg4x.appbridge.bridge.BridgeProtocol
+    11	
+    12	/**
+    13	 * 把自定义快捷入口发布为系统动态快捷方式（长按 AppBridge 图标可见）。
+    14	 * 调用方：主界面/设置页。失败不崩溃，最多静默。
+    15	 */
+    16	object ShortcutPublisher {
+    17	
+    18	    private const val MAX_PUBLISHED = 4
+    19	
+    20	    fun publish(context: Context, entries: List<ShortcutEntry>): Int {
+    21	        val manager = runCatching { context.getSystemService(ShortcutManager::class.java) }.getOrNull() ?: return 0
+    22	        val limit = minOf(MAX_PUBLISHED, manager.maxShortcutCountPerActivity, entries.size)
+    23	        val shortcuts = entries.take(limit).map { entry ->
+    24	            val intent = Intent(Intent.ACTION_MAIN)
+    25	                .setClassName(context, BridgeLaunchActivity::class.java.name)
+    26	                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    27	                .putExtra(BridgeProtocol.EXTRA_PACKAGE, entry.packageName)
+    28	                .putExtra(BridgeProtocol.EXTRA_SOURCE, "shortcut")
+    29	            ShortcutInfo.Builder(context, "appbridge:" + entry.packageName)
+    30	                .setShortLabel(entry.label.take(12))
+    31	                .setLongLabel(entry.label.take(24))
+    32	                .setIcon(Icon.createWithResource(context, R.drawable.ic_launcher))
+    33	                .setIntent(intent)
+    34	                .build()
+    35	        }
+    36	        return runCatching {
+    37	            manager.setDynamicShortcuts(shortcuts)
+    38	            shortcuts.size
+    39	        }.getOrDefault(0)
+    40	    }
+    41	}
+
+=== AndroidTaskExecutionAdapter.kt ===
+     1	package com.mg4x.appbridge.task
+     2	
+     3	import android.content.Context
+     4	import com.mg4x.appbridge.data.LaunchEngine
+     5	import com.mg4x.appbridge.data.LaunchReason
+     6	
+     7	/**
+     8	 * Android execution adapter for the currently implemented read-only CHECK_APP task.
+     9	 *
+    10	 * OPEN_APP deliberately remains unavailable here until a trusted Vehicle Context
+    11	 * provider and an explicit driving-safety policy are integrated.
+    12	 */
+    13	class AndroidTaskExecutionAdapter(context: Context) : TaskExecutionAdapter {
+    14	
+    15	    private val appContext = context.applicationContext
+    16	
+    17	    override fun execute(taskId: String, step: TaskStep): TaskExecutionAdapter.StepExecution {
+    18	        val requestId = step.requestId.orEmpty()
+    19	        return when (step.action) {
+    20	            "CHECK_APP" -> {
+    21	                val target = step.targetPackage
+    22	                    ?: return TaskExecutionAdapter.StepExecution(
+    23	                        requestId, "FAILED", "INVALID_PACKAGE", "CHECK_APP 缺少目标包名"
+    24	                    )
+    25	                val check = LaunchEngine(appContext).inspect(target)
+    26	                if (check.reason == LaunchReason.OK) {
+    27	                    TaskExecutionAdapter.StepExecution(
+    28	                        requestId = requestId,
+    29	                        state = "CHECKED",
+    30	                        detail = check.detail
+    31	                    )
+    32	                } else {
+    33	                    TaskExecutionAdapter.StepExecution(
+    34	                        requestId = requestId,
+    35	                        state = "FAILED",
+    36	                        errorCode = check.reason.code,
+    37	                        detail = check.detail
+    38	                    )
+    39	                }
+    40	            }
+    41	            else -> TaskExecutionAdapter.StepExecution(
+    42	                requestId = requestId,
+    43	                state = "FAILED",
+    44	                errorCode = "ACTION_NOT_IMPLEMENTED",
+    45	                detail = "该任务动作尚未接入 Android 执行适配器"
+    46	            )
+    47	        }
+    48	    }
+    49	}
+
+=== TaskEngine relevant policy lines ===
+    30	
+    31	/**
+    32	 * V1 默认策略。
+    33	 *
+    34	 * 车辆上下文没有可信来源时保持 UNKNOWN。调用方传入的
+    35	 * confirmedSafeContext 只是普通请求参数，不是车辆状态证明，不能作为授权依据。
+    36	 * 需要车辆状态门禁的能力必须由可信 Vehicle Context 策略实现后再开放。
+    37	 */
+    38	object DefaultTaskPolicy : TaskPolicyAdapter {
+    39	    override fun authorizeTask(task: Task): String? =
+    40	        if (task.source.isBlank()) "UNAUTHORIZED" else null
+    41	
+    42	    override fun authorizeStep(task: Task, step: TaskStep): String? {
+    43	        // Task.scenario and any "confirmedSafeContext" parameter are caller-supplied
+    44	        // task data, not trusted vehicle telemetry. The Task Engine runtime has no
+    45	        // trusted Vehicle Context provider, so it shares the same fail-closed policy
+    46	        // as the unified entry gate and never authorizes OPEN_APP here.
+    47	        if (step.action == "OPEN_APP") return OpenAppPolicy.noTrustedProvider().reason
+    48	        return null
+    49	    }
+    50	}
+    51	
+    52	data class SubmitOutcome(val task: Task, val status: String)
+    53	
+    54	/**
+    55	 * Task Engine V1：
+    56	 * - 任务状态锁与执行串行锁分离；外部适配器执行期间不持有状态锁。
+    57	 * - cancel() 可在执行适配器阻塞时立即写入取消请求，阻止后续步骤。
+    58	 * - 已提交的外部副作用不可撤销；执行结果不明时保留 UNKNOWN，不自动重放。
+    59	 * - 进程恢复时将执行中步骤标记 UNKNOWN，不自动重放。
+    60	 */
+    61	class TaskEngine(
+    62	    private val repository: TaskRepository,
+    63	    private val adapter: TaskExecutionAdapter,
+    64	    private val policy: TaskPolicyAdapter = DefaultTaskPolicy,
+    65	    private val logger: TaskEventLogger = TaskEventLogger.NOOP,
+
+=== CallerVerifier.kt key methods ===
+    55	}
+    56	
+    57	class CallerVerifier(private val context: Context) {
+    58	
+    59	    private val pm: PackageManager = context.packageManager
+    60	
+    61	    fun identify(callingPackage: String?): CallerIdentity {
+    62	        val trusted = TrustedCallers(context).asMap()
+    63	        if (callingPackage.isNullOrBlank() || callingPackage == context.packageName) {
+    64	            val d = CallerPolicy.evaluate(callingPackage, context.packageName, trusted, null)
+    65	            return CallerIdentity(
+    66	                callingPackage, d.verified, d.kind, d.detail,
+    67	                if (d.verified && callingPackage == context.packageName) certificateSha256(context.packageName) else null
+    68	            )
+    69	        }
+    70	        val expected = trusted[callingPackage]
+    71	        if (expected == null) {
+    72	            val d = CallerPolicy.evaluate(callingPackage, context.packageName, trusted, null)
+    73	            return CallerIdentity(callingPackage, d.verified, d.kind, d.detail, certificateSha256(callingPackage))
+    74	        }
+    75	        val ok = hasSigningCertificate(callingPackage, expected)
+    76	        val d = CallerPolicy.evaluate(callingPackage, context.packageName, trusted, if (ok) expected else "mismatch")
+    77	        return CallerIdentity(callingPackage, d.verified, d.kind, d.detail, certificateSha256(callingPackage))
+    78	    }
+    79	
+    80	    /** Android 官方签名校验：hasSigningCertificate(pkg, sha256Bytes, CERT_INPUT_SHA256)。 */
+    81	    fun hasSigningCertificate(packageName: String, certSha256Hex: String): Boolean {
+    82	        val bytes = CallerPolicy.hexToBytes(certSha256Hex) ?: return false
+    83	        return runCatching {
+    84	            pm.hasSigningCertificate(packageName, bytes, PackageManager.CERT_INPUT_SHA256)
+    85	        }.getOrDefault(false)
+    86	    }
+    87	
+    88	    /** 取证/集成辅助：读取任意已安装包的签名证书 SHA-256（大写下不可见时返回 null）。 */
+    89	    fun certificateSha256(packageName: String): String? = runCatching {
+    90	        @Suppress("DEPRECATION")
+    91	        val info = pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+    92	        val signing = info.signingInfo ?: return null
+    93	        // Bind capability grants to the currently installed signer, not an
+    94	        // arbitrary historical certificate from the rotation lineage.
+    95	        val cert = signing.apkContentsSigners?.firstOrNull()
+    96	            ?: signing.signingCertificateHistory?.lastOrNull()
+    97	            ?: return null
+    98	        MessageDigest.getInstance("SHA-256")
+    99	            .digest(cert.toByteArray())
+   100	            .joinToString("") { "%02x".format(it) }
+   101	    }.getOrNull()
+   102	}
+
+=== SecureBridgeRequestGate.kt ===
+    20	        callerPackage: String?,
+    21	        callerCertificateSha256: String?,
+    22	        callerVerified: Boolean,
+    23	        grant: CallerGrant?
+    24	    ): SecureRequestDecision {
+    25	        if (!callerVerified || callerPackage.isNullOrBlank()) {
+    26	            return SecureRequestDecision(false, "UNAUTHORIZED", "调用方身份未通过系统包名与签名校验")
+    27	        }
+    28	        if (grant == null || grant.callerPackage != callerPackage) {
+    29	            return SecureRequestDecision(false, "CALLER_NOT_AUTHORIZED", "调用方没有匹配的能力授权")
+    30	        }
+    31	        val actualCert = callerCertificateSha256?.trim()?.lowercase()
+    32	        val grantedCert = grant.signingCertificateSha256.trim().lowercase()
+    33	        if (actualCert.isNullOrEmpty() || !SHA256_PATTERN.matches(actualCert) || actualCert != grantedCert) {
+    34	            return SecureRequestDecision(false, "CALLER_CERTIFICATE_MISMATCH", "能力授权证书与当前调用方签名不匹配")
+    35	        }
+    36	
+    37	        val validation = RequestValidator.validate(request, nowMs)
+    38	        if (!validation.valid) {
+    39	            return SecureRequestDecision(false, validation.errorCode, validation.detail)
+    40	        }
+    41	        val operation = validation.operation
+    42	            ?: return SecureRequestDecision(false, "UNKNOWN_ACTION", "请求操作无法识别")
+    43	
+    44	        val permission = PermissionPolicy.authorize(grant, operation)
+    45	        if (!permission.allowed) {
+    46	            return SecureRequestDecision(false, permission.errorCode, permission.detail)
+    47	        }
+    48	
+    49	        // CHECK_APP is a read-only PackageManager inspection; OPEN_APP is the
+    50	        // only side-effecting operation currently admitted. No other operation
+    51	        // may fall through to LaunchCoordinator.launch().
+    52	        if (operation != Operation.OPEN_APP && operation != Operation.CHECK_APP) {
+    53	            return SecureRequestDecision(false, "ACTION_NOT_IMPLEMENTED", "当前版本尚未实现 " + operation.wire)
+    54	        }
+    55	        return SecureRequestDecision(true, "OK", "请求通过认证、校验和能力授权", operation)
+    56	    }
+    57	
+    58	    private val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
+    59	}
+
+=== OpenAppGate key structure lines ===
+    16	/** Unified result of the OPEN_APP security gate. */
+    17	enum class OpenAppGateStatus { ALLOWED, BLOCKED, DENIED }
+    18	
+    19	data class OpenAppDecision(
+    20	    val status: OpenAppGateStatus,
+    21	    val reason: String,
+    22	    val detail: String
+    23	) {
+    24	    val allowed: Boolean get() = status == OpenAppGateStatus.ALLOWED
+    25	}
+    26	
+    27	enum class VehicleContextState { SAFE, UNSAFE, UNKNOWN }
+    28	
+    29	/**
+    30	 * Vehicle safety evidence. `source` must match the trusted provider identity
+    31	 * configured in the gate; callers can never construct authorization with this
+    32	 * value because only a server-side [VehicleContextProvider] returns it.
+    33	 */
+    34	data class VehicleSafetyContext(
+    35	    val state: VehicleContextState,
+    36	    val source: String,
+    37	    val issuedAtMs: Long,
+    38	    val expiresAtMs: Long
+    39	)
+    40	
+    41	sealed class VehicleContextResult {
+    42	    data class Available(val context: VehicleSafetyContext) : VehicleContextResult()
+    43	    data class Unavailable(val detail: String) : VehicleContextResult()
+    44	    data class Invalid(val detail: String) : VehicleContextResult()
+    45	}
+    46	
+    47	fun interface VehicleContextProvider {
+    48	    fun fetch(nowMs: Long): VehicleContextResult
+    49	}
+    50	
+    51	/**
+    52	 * Shared pure policy used by both the entry gate and the Task Engine policy.
+    53	 * Missing / UNKNOWN / expired / stale / invalid contexts fail closed.
+    54	 */
+    55	object OpenAppPolicy {
+    56	    const val VEHICLE_CONTEXT_UNVERIFIED = "VEHICLE_CONTEXT_UNVERIFIED"
+    57	    const val VEHICLE_CONTEXT_UNAVAILABLE = "VEHICLE_CONTEXT_UNAVAILABLE"
+    58	    const val VEHICLE_CONTEXT_UNKNOWN = "VEHICLE_CONTEXT_UNKNOWN"
+    59	    const val VEHICLE_CONTEXT_UNSAFE = "VEHICLE_CONTEXT_UNSAFE"
+    60	    const val VEHICLE_CONTEXT_EXPIRED = "VEHICLE_CONTEXT_EXPIRED"
+    61	    const val VEHICLE_CONTEXT_STALE = "VEHICLE_CONTEXT_STALE"
+    62	    const val VEHICLE_CONTEXT_INVALID = "VEHICLE_CONTEXT_INVALID"
+    63	    const val VEHICLE_CONTEXT_SOURCE_UNTRUSTED = "VEHICLE_CONTEXT_SOURCE_UNTRUSTED"
+    64	    const val VEHICLE_CONTEXT_TIMEOUT = "VEHICLE_CONTEXT_TIMEOUT"
+    65	    const val VEHICLE_CONTEXT_ERROR = "VEHICLE_CONTEXT_ERROR"
+    66	    const val DEFAULT_MAX_CONTEXT_AGE_MS = 10_000L
+    67	
+    68	    /** No trusted provider is wired in production yet -> always block. */
+    69	    fun noTrustedProvider(): OpenAppDecision = OpenAppDecision(
+    70	        OpenAppGateStatus.BLOCKED,
+    71	        VEHICLE_CONTEXT_UNVERIFIED,
+    72	        "没有可信车辆安全上下文提供者；OPEN_APP 保持 BLOCKED"
+    73	    )
+    74	
+    75	    fun evaluateVehicleContext(
+    76	        nowMs: Long,
+    77	        result: VehicleContextResult?,
+    78	        trustedSourceId: String?,
+    79	        maxAgeMs: Long = DEFAULT_MAX_CONTEXT_AGE_MS
+    80	    ): OpenAppDecision {
+   166	/**
+   167	 * The ONE admission gate for OPEN_APP.
+   168	 *
+   169	 * Every entry point (V1, V2, MainActivity, SettingsActivity, and any future
+   170	 * caller) must call this gate. Only this class may call
+   171	 * [LaunchCoordinator.performApprovedLaunch].
+   172	 *
+   173	 * The production runtime wires no trusted vehicle provider, so all OPEN_APP
+   174	 * requests are BLOCKED until a verified provider is supplied and configured.
+   175	 */
+   176	class OpenAppGate(
+   177	    context: Context,
+   178	    private val provider: VehicleContextProvider? = null,
+   179	    private val trustedSourceId: String? = null,
+   180	    private val maxContextAgeMs: Long = OpenAppPolicy.DEFAULT_MAX_CONTEXT_AGE_MS,
+   181	    private val contextTimeoutMs: Long = DEFAULT_CONTEXT_TIMEOUT_MS,
+   182	    private val clock: () -> Long = { System.currentTimeMillis() },
+   183	    private val launcher: (ApprovedOpenApp) -> LaunchCoordinator.Outcome = { request ->
+   184	        LaunchCoordinator.performApprovedLaunch(
+   185	            context = context.applicationContext,
+   186	            targetPackage = request.targetPackage,
+   187	            source = request.source,
+   188	            action = "OPEN_APP",
+   189	            callingPackage = request.callingPackage,
+   190	            requestId = request.requestId,
+   191	            onFinal = request.onFinal
+   192	        )
+   193	    }
+   194	) {
+   195	    private val appContext: Context = context.applicationContext
+   196	    private val sequence = AtomicLong(0)
+   197	
+   198	    // Bounded worker for provider calls; timeout is measured with Future.get.
+   199	    private val contextExecutor = ThreadPoolExecutor(
+   200	        0, 1, 30L, TimeUnit.SECONDS, SynchronousQueue()
+   201	    ) { runnable ->
+   202	        Thread(runnable, "AppBridge-VehicleContext").apply { isDaemon = true }
+   203	    }
+   204	
+   205	    @Synchronized
+   206	    fun request(
+   207	        targetPackage: String,
+   208	        source: String,
+   209	        callingPackage: String?,
+   210	        requestId: String? = null,
+   211	        onFinal: ((LaunchCoordinator.Outcome) -> Unit)? = null
+   212	    ): OpenAppGateResult {
+   213	        val pkg = targetPackage.trim()
+   214	        val id = requestId?.trim()?.takeIf { it.isNotEmpty() }
+   215	            ?: "req-gate-${sequence.incrementAndGet()}-${clock()}"
+   216	        val now = clock()
+   217	
+   218	        if (!PackageNames.isValid(pkg)) {
+   219	            return reject(id, pkg, source, callingPackage, now,
+   220	                OpenAppDecision(OpenAppGateStatus.DENIED, "INVALID_PACKAGE", "targetPackage 缺失或格式非法"))
+   221	        }
+   222	
+   223	        val identity = CallerVerifier(appContext).identify(callingPackage)
+   224	        if (!identity.verified || identity.packageName.isNullOrBlank()) {
+   225	            return reject(id, pkg, source, callingPackage, now,
+   226	                OpenAppDecision(OpenAppGateStatus.DENIED, "UNAUTHORIZED", identity.detail))
+   227	        }
+   228	
+   229	        val contextResult = fetchVehicleContext(now)
+   230	        val decision = when (contextResult) {
+   231	            is VehicleContextFetch.Missing -> OpenAppPolicy.noTrustedProvider()
+   232	            is VehicleContextFetch.TimedOut -> OpenAppDecision(
+   233	                OpenAppGateStatus.BLOCKED,
+   234	                OpenAppPolicy.VEHICLE_CONTEXT_TIMEOUT,
+   235	                "获取车辆安全上下文超时（${contextTimeoutMs}ms）；OPEN_APP 保持 BLOCKED"
+   236	            )
+   237	            is VehicleContextFetch.Error -> OpenAppDecision(
+   238	                OpenAppGateStatus.BLOCKED,
+   239	                OpenAppPolicy.VEHICLE_CONTEXT_ERROR,
+   240	                "获取车辆安全上下文异常：${contextResult.detail.take(120)}"
+   241	            )
+   242	            is VehicleContextFetch.Fetched -> OpenAppPolicy.evaluateVehicleContext(
+   243	                nowMs = now,
+   244	                result = contextResult.result,
+   245	                trustedSourceId = trustedSourceId,
+   246	                maxAgeMs = maxContextAgeMs
+   247	            )
+   248	        }
+   249	        if (!decision.allowed) {
+   250	            return reject(id, pkg, source, callingPackage, now, decision, identity.packageName, identity.certificateSha256)
+   251	        }
+   252	
+   253	        // Audit before dispatch; an unavailable audit sink fails closed.
+   254	        if (!audit(
+   255	                requestId = id,
+   256	                callerPackage = identity.packageName,
+   257	                callerCertificateDigest = identity.certificateSha256,
+   258	                operation = "OPEN_APP",
+   259	                authorizationResult = OpenAppGateStatus.ALLOWED.name,
+   260	                executionState = "DISPATCH_PENDING",
+   261	                errorCode = "OK",
+   262	                detail = "source=${source.take(64)}; ${decision.detail}"
+   263	            )
+   264	        ) {
+   265	            return reject(id, pkg, source, callingPackage, now,
+   266	                OpenAppDecision(OpenAppGateStatus.BLOCKED, "AUDIT_LOG_UNAVAILABLE", "无法写入安全审计日志；拒绝 OPEN_APP"),
+   267	                identity.packageName, identity.certificateSha256)
+   268	        }
+   269	
+   270	        val outcome = launcher(
+   271	            ApprovedOpenApp(
+   272	                targetPackage = pkg,
+   273	                source = source,
+   274	                callingPackage = identity.packageName!!,
+   275	                requestId = id,
+   290	    }
+   291	
+   292	    private fun fetchVehicleContext(nowMs: Long): VehicleContextFetch {
+   293	        val currentProvider = provider ?: return VehicleContextFetch.Missing
+   294	        var future: Future<VehicleContextResult>? = null
+   295	        return try {
+   296	            val task = FutureTask { currentProvider.fetch(nowMs) }
+   297	            future = task
+   298	            contextExecutor.execute(task)
+   299	            val result = task.get(contextTimeoutMs, TimeUnit.MILLISECONDS)
+   300	                ?: return VehicleContextFetch.Error("provider returned null")
+   301	            VehicleContextFetch.Fetched(result)
+   302	        } catch (_: RejectedExecutionException) {
+   303	            VehicleContextFetch.Error("context resolver busy")
+   304	        } catch (_: TimeoutException) {
+   305	            future?.cancel(true)
+   306	            VehicleContextFetch.TimedOut
+   307	        } catch (_: InterruptedException) {
+   308	            Thread.currentThread().interrupt()
+   309	            future?.cancel(true)
+   310	            VehicleContextFetch.Error("interrupted")
+   311	        } catch (e: ExecutionException) {
+   312	            val cause = e.cause
+   313	            VehicleContextFetch.Error(
+   314	                "${cause?.javaClass?.simpleName ?: e.javaClass.simpleName}: ${cause?.message ?: e.message ?: ""}"
+   315	            )
+   316	        } catch (e: RuntimeException) {
+   317	            VehicleContextFetch.Error("${e.javaClass.simpleName}: ${e.message ?: ""}")
+   318	        }
+   319	    }
+   320	
+   321	    private fun reject(
+   322	        requestId: String,
+   323	        targetPackage: String,
+   324	        source: String,
+   325	        callingPackage: String?,
+   395	
+   396	/** Process-wide gate. Production intentionally has no trusted vehicle provider. */
+   397	object OpenAppGateRuntime {
+   398	    @Volatile
+   399	    private var instance: OpenAppGate? = null
+   400	
+   401	    fun get(context: Context): OpenAppGate =
+   402	        instance ?: synchronized(this) {
+   403	            instance ?: OpenAppGate(context.applicationContext).also { instance = it }
+   404	        }
+   405	
+   406	    /** Test-only reset; production never calls this. */
+   407	    internal fun resetForTest() {
+   408	        synchronized(this) { instance = null }
+   409	    }
+   410	}

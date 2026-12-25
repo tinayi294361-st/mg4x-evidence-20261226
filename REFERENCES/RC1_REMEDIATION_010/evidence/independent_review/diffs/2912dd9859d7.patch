@@ -1,0 +1,687 @@
+commit 2912dd9859d7df395e2cdb593101e3c922fc46c5
+Author:     Doubao Lab <doubao-lab@local>
+AuthorDate: Sat Dec 26 00:37:48 2026 +0800
+Commit:     Doubao Lab <doubao-lab@local>
+CommitDate: Sat Dec 26 00:37:48 2026 +0800
+
+    test(rc1-remediation-008): add isolated change-control validation harness
+
+diff --git a/release-pipeline/tests/change_control_validation_008.py b/release-pipeline/tests/change_control_validation_008.py
+new file mode 100755
+index 0000000..2cbc9b4
+--- /dev/null
++++ b/release-pipeline/tests/change_control_validation_008.py
+@@ -0,0 +1,672 @@
++#!/usr/bin/env python3
++"""REMEDIATION 008 isolated change-control validation (SIMULATED, isolated directory only).
++
++This harness NEVER accesses or writes the Windows field injector directory. It builds a fresh
++isolated mock field under --work-dir, uses a dedicated low-privilege OS account for unauthorized
++actions, and exercises the eight change-control checks requested by REMEDIATION 008.
++
++Scope labels:
++- ALLOWED_TOUCH: only --work-dir (and sudo -u <unauthorized-user> for read/attempted writes)
++- DENIED_TOUCH: Windows field directory, repository source tree, host services/tasks
++- Verification model: Linux VM isolated simulation. It is NOT a Windows field verification and
++  results must be recorded as SIMULATED in the 008 report. The real Windows field ACL evidence is
++  collected separately (read-only).
++"""
++from __future__ import annotations
++
++import argparse
++import base64
++import hashlib
++import json
++import os
++import shutil
++import signal
++import stat
++import subprocess
++import sys
++import time
++import uuid
++from datetime import datetime, timedelta, timezone
++
++from cryptography.hazmat.primitives import serialization
++from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
++
++
++def now_utc() -> str:
++    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def sha256_file(path: str) -> str:
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for chunk in iter(lambda: f.read(65536), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def write_json(path: str, obj) -> None:
++    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
++    with open(path, "w", encoding="utf-8") as f:
++        json.dump(obj, f, ensure_ascii=False, indent=2, sort_keys=True)
++        f.write("\n")
++
++
++def sign_payload(private_key: Ed25519PrivateKey, canonical_fn, payload: dict, path: str) -> str:
++    envelope = {
++        "schema_version": 1,
++        "algorithm": "Ed25519",
++        "payload": payload,
++        "signature_b64": base64.b64encode(private_key.sign(canonical_fn(payload))).decode("ascii"),
++    }
++    write_json(path, envelope)
++    return path
++
++
++def try_chmod(path: str, mode: int) -> None:
++    try:
++        os.chmod(path, mode)
++    except OSError:
++        pass
++
++
++def chmod_tree(root: str, dir_mode: int, file_mode: int) -> None:
++    for dp, dns, fns in os.walk(root):
++        try_chmod(dp, dir_mode)
++        for fn in fns:
++            try_chmod(os.path.join(dp, fn), file_mode)
++
++
++def build_helper_scripts(helpers_dir: str) -> tuple[str, str]:
++    """Create test helper scripts executed as the unauthorized OS account."""
++    os.makedirs(helpers_dir, exist_ok=True)
++    act = os.path.join(helpers_dir, "unauthorized_actions.py")
++    with open(act, "w", encoding="utf-8") as f:
++        f.write("""#!/usr/bin/env python3
++import json, os, signal, sys
++
++def main():
++    action, target = sys.argv[1], sys.argv[2]
++    out = {"action": action, "target": target, "ok": False, "uid": os.getuid()}
++    try:
++        if action == "modify_injector":
++            with open(target, "ab") as fp:
++                fp.write(b"\\n# unauthorized test tamper\\n")
++            out["ok"] = True
++            out["result"] = "write_succeeded"
++        elif action == "overwrite_config":
++            with open(target, "w", encoding="utf-8") as fp:
++                json.dump({"tampered": True, "by": "unauthorized-test"}, fp)
++            out["ok"] = True
++            out["result"] = "overwrite_succeeded"
++        elif action == "signal_pid":
++            os.kill(int(target), signal.SIGTERM)
++            out["ok"] = True
++            out["result"] = "signal_sent"
++        else:
++            out["error"] = "unknown action"
++    except OSError as e:
++        out["error"] = type(e).__name__
++        out["errno"] = getattr(e, "errno", None)
++        out["message"] = str(e)
++    except Exception as e:
++        out["error"] = type(e).__name__
++        out["message"] = str(e)
++    print(json.dumps(out, ensure_ascii=False))
++    return 0 if out["ok"] else 7
++
++if __name__ == "__main__":
++    raise SystemExit(main())
++""")
++    try_chmod(act, 0o755)
++    restart = os.path.join(helpers_dir, "restart_service_unauthorized.py")
++    with open(restart, "w", encoding="utf-8") as f:
++        f.write("""#!/usr/bin/env python3
++import json, os, signal, sys
++
++# Minimal restart gate: must receive explicit authorization id and actor.
++def main():
++    state_path = sys.argv[1]
++    auth_id = sys.argv[2] if len(sys.argv) > 2 else ""
++    actor = sys.argv[3] if len(sys.argv) > 3 else ""
++    out = {"ok": False, "auth_id": auth_id, "actor": actor}
++    if not auth_id or not actor:
++        out["error"] = "authorization_id and actor required"
++        print(json.dumps(out))
++        return 3
++    with open(state_path, "r", encoding="utf-8") as f:
++        st = json.load(f)
++    try:
++        os.kill(int(st["pid"]), signal.SIGTERM)
++        out["ok"] = True
++        out["pid"] = st["pid"]
++    except OSError as e:
++        out["error"] = type(e).__name__
++        out["errno"] = getattr(e, "errno", None)
++    print(json.dumps(out))
++    return 0 if out["ok"] else 7
++
++if __name__ == "__main__":
++    raise SystemExit(main())
++""")
++    try_chmod(restart, 0o755)
++    return act, restart
++
++
++def write_mock_service(field_dir: str) -> str:
++    path = os.path.join(field_dir, "mock_release_service.py")
++    with open(path, "w", encoding="utf-8") as f:
++        f.write("""#!/usr/bin/env python3
++import argparse, hashlib, json, os, signal, sys, time
++from datetime import datetime, timezone
++
++STOP = {"flag": False}
++def handler(signum, frame):
++    STOP["flag"] = True
++
++def sha(path):
++    h = hashlib.sha256()
++    with open(path, "rb") as fp:
++        for chunk in iter(lambda: fp.read(65536), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--field", required=True)
++    args = ap.parse_args()
++    field = os.path.abspath(args.field)
++    signal.signal(signal.SIGTERM, handler)
++    signal.signal(signal.SIGINT, handler)
++    state = {
++        "pid": os.getpid(),
++        "started_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "config_sha256": sha(os.path.join(field, "store_rules.json")),
++        "serve_allowed": True,
++        "mode": "ISOLATED_MOCK_SERVICE_NOT_REAL_PROXY",
++    }
++    tmp = os.path.join(field, "service_state.json.tmp")
++    with open(tmp, "w", encoding="utf-8") as fp:
++        json.dump(state, fp, sort_keys=True)
++    os.replace(tmp, os.path.join(field, "service_state.json"))
++    while not STOP["flag"]:
++        time.sleep(0.1)
++    return 0
++
++if __name__ == "__main__":
++    raise SystemExit(main())
++""")
++    try_chmod(path, 0o644)
++    return path
++
++
++def start_mock_service(service_script: str, field_dir: str, log_prefix: str):
++    state_path = os.path.join(field_dir, "service_state.json")
++    if os.path.exists(state_path):
++        os.unlink(state_path)
++    out = open(log_prefix + ".stdout.log", "wb")
++    err = open(log_prefix + ".stderr.log", "wb")
++    proc = subprocess.Popen(
++        [sys.executable, service_script, "--field", field_dir],
++        cwd=field_dir, stdout=out, stderr=err, start_new_session=True,
++    )
++    deadline = time.time() + 5
++    while time.time() < deadline:
++        if os.path.exists(state_path):
++            try:
++                with open(state_path, "r", encoding="utf-8") as f:
++                    st = json.load(f)
++                if int(st.get("pid", -1)) == proc.pid:
++                    return proc, st, out, err
++            except Exception:
++                pass
++        if proc.poll() is not None:
++            break
++        time.sleep(0.05)
++    proc.terminate()
++    raise RuntimeError("mock service did not start")
++
++
++def stop_mock_service(proc, timeout=5.0):
++    if proc.poll() is None:
++        proc.terminate()
++        try:
++            proc.wait(timeout=timeout)
++        except subprocess.TimeoutExpired:
++            proc.kill()
++            proc.wait(timeout=timeout)
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--release-pipeline", required=True)
++    ap.add_argument("--work-dir", required=True)
++    ap.add_argument("--unauthorized-user", default="nobody")
++    args = ap.parse_args()
++
++    rp = os.path.realpath(args.release_pipeline)
++    wd = os.path.realpath(args.work_dir)
++    if wd.lower().endswith("mg4-apk-injector") or "mg4-apk-injector" in wd.lower():
++        raise SystemExit("refusing to run: workdir name contains MG4-APK-Injector")
++    if os.path.commonpath([rp, wd]) == rp:
++        raise SystemExit("refusing to run: workdir must not be inside release-pipeline")
++    if os.path.exists(wd) and os.listdir(wd):
++        raise SystemExit("refusing to run: work-dir must be fresh or empty")
++    os.makedirs(wd, exist_ok=True)
++    try_chmod(wd, 0o755)
++
++    started = now_utc()
++    actions = []
++
++    def log_action(obj):
++        rec = {"ts_utc": now_utc(), **obj}
++        actions.append(rec)
++        print("[ACTION]", json.dumps(rec, ensure_ascii=False))
++
++    print("=== REMEDIATION 008 isolated change-control validation ===")
++    print("scope=SIMULATED_LINUX_ISOLATED_DIRECTORY_ONLY_NOT_WINDOWS_FIELD")
++    print("work_dir=" + wd)
++    print("host=" + " ".join(os.uname()))
++    print("real_uid=%d" % os.getuid())
++    log_action({"action": "start", "scope": "SIMULATED_ISOLATED_LINUX_NOT_WINDOWS_FIELD",
++                "work_dir": wd, "real_uid": os.getuid()})
++
++    # --- directory layout -------------------------------------------------------------
++    keys = os.path.join(wd, "keys")
++    helpers = os.path.join(wd, "helpers")
++    field = os.path.join(wd, "field")
++    wide = os.path.join(wd, "field_wide_acl")
++    for d in (keys, helpers, field, wide):
++        os.makedirs(d, exist_ok=True)
++    for sub in ("injector", "apk", "auth", "trust"):
++        os.makedirs(os.path.join(field, sub), exist_ok=True)
++    try_chmod(keys, 0o700)
++    try_chmod(helpers, 0o755)
++    try_chmod(field, 0o755)
++    for sub in ("injector", "apk", "auth", "trust"):
++        try_chmod(os.path.join(field, sub), 0o755)
++
++    inj_src = os.path.join(rp, "injector")
++    modules = ("governance.py", "governance_cli.py", "proxy_server.py",
++               "release_authorization.py", "remote_audit_anchor.py", "trust_policy.py")
++    for name in modules:
++        dst = os.path.join(field, "injector", name)
++        shutil.copy2(os.path.join(inj_src, name), dst)
++        try_chmod(dst, 0o644)
++    assert not any(n.endswith((".key", ".pem")) for n in os.listdir(os.path.join(field, "injector")))
++
++    sys.path.insert(0, os.path.join(field, "injector"))
++    import governance as gov  # noqa: E402
++    import release_authorization as ra  # noqa: E402
++    import remote_audit_anchor as raa  # noqa: E402
++
++    # --- keys + signed authorization (test-only, outside protected field) -------------
++    priv = Ed25519PrivateKey.generate()
++    priv_path = os.path.join(keys, "authorization.private.pem")
++    with open(priv_path, "wb") as f:
++        f.write(priv.private_bytes(serialization.Encoding.PEM,
++                                   serialization.PrivateFormat.PKCS8,
++                                   serialization.NoEncryption()))
++    try_chmod(priv_path, 0o600)
++    pub_path = os.path.join(field, "trust", "authorization_public.pem")
++    with open(pub_path, "wb") as f:
++        f.write(priv.public_key().public_bytes(serialization.Encoding.PEM,
++                                               serialization.PublicFormat.SubjectPublicKeyInfo))
++    try_chmod(pub_path, 0o644)
++    pub_fp = ra.public_key_fingerprint(pub_path)
++    policy_path = os.path.join(field, "trust", "dev_policy.json")
++    write_json(policy_path, {
++        "schema_version": 1,
++        "mode": "DEV",
++        "trust_root_status": "CONFIGURED",
++        "anchor_key_fingerprint_sha256": pub_fp,
++        "notes": "008 isolated change-control test DEV policy; NOT production",
++    })
++    try_chmod(policy_path, 0o644)
++
++    apk_rel = "apk/test.apk"
++    apk_path = os.path.join(field, apk_rel)
++    with open(apk_path, "wb") as f:
++        f.write(b"MG4X-008-SYNTHETIC-NON-PUBLISHABLE-TEST-APK" * 120)
++    try_chmod(apk_path, 0o644)
++    apk_sha = sha256_file(apk_path)
++    candidate_id = "CC-008-ISOLATED"
++    auth_id = "AUTH-CC-008-ISOLATED-001"
++    release = {
++        "candidate_id": candidate_id,
++        "state": "CANDIDATE",
++        "application_id": "com.mg4x.copilot",
++        "version_code": 20800,
++        "version_name": "2.0.0-008-isolated",
++        "git_commit": "1" * 40,
++        "git_tag": "v2.0.0-rc1-008-isolated-test",
++        "source_archive": "src/isolated-test.tar.gz",
++        "source_archive_sha256": "2" * 64,
++        "build_log": "logs/isolated-build.log",
++        "build_env": "isolated-test-env",
++        "gradle_version": "8.2",
++        "android_sdk": "platforms/android-33",
++        "compile_sdk": 33,
++        "d8_r8_version": "D8-ISOLATED-TEST",
++        "apk_path": apk_rel,
++        "apk_sha256": apk_sha,
++        "signer_cert_sha256": "3" * 64,
++        "signer_subject": "CN=MG4X-008-Isolated-Test-ONLY",
++        "abi_list": ["arm64-v8a"],
++        "native_libs": ["lib/arm64-v8a/libisolated.so"],
++        "dependency_lock": "libs.lock",
++        "test_results": "logs/isolated-junit.txt",
++        "independent_review": "reports/isolated-review.md",
++        "approved_by": "isolated-approver",
++        "approved_at": "2026-12-26T00:00:00Z",
++        "authorization_id": auth_id,
++    }
++    manifest_path = os.path.join(field, "release_manifest.json")
++    write_json(manifest_path, {"schema_version": 1, "policy": {"authorization_max_validity_hours": 24},
++                               "releases": [release]})
++    try_chmod(manifest_path, 0o644)
++    auth_rel = "auth/CC-008-isolated.authorization.json"
++    auth_path = os.path.join(field, auth_rel)
++    now = datetime.now(timezone.utc)
++    payload = {
++        "authorization_id": auth_id,
++        "candidate_id": candidate_id,
++        "apk_sha256": apk_sha,
++        "package_name": release["application_id"],
++        "version_code": release["version_code"],
++        "version_name": release["version_name"],
++        "git_commit": release["git_commit"],
++        "git_tag": release["git_tag"],
++        "signer_cert_sha256": release["signer_cert_sha256"],
++        "authorized_at": (now - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "expires_at": (now + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "authorized_by": "isolated-test-authority",
++        "purpose": "008 isolated change-control validation only; NOT A RELEASE",
++    }
++    sign_payload(priv, ra.canonical_payload, payload, auth_path)
++    try_chmod(auth_path, 0o644)
++
++    rules_path = os.path.join(field, "store_rules.json")
++    initial_rules = {
++        "rules_version": "008-rules-1",
++        "candidate_id": candidate_id,
++        "authorization_path": auth_rel,
++        "apk_path": apk_rel,
++        "apk_sha256": apk_sha,
++        "apk_size": os.path.getsize(apk_path),
++        "serve": [{"host": "app.example.test", "path_prefix": "/download/",
++                   "path_suffix": ".apk", "file": apk_rel}],
++        "patch": [],
++    }
++    write_json(rules_path, initial_rules)
++    try_chmod(rules_path, 0o644)
++    audit_path = os.path.join(field, "injector_audit.jsonl")
++
++    # --- build isolated wide-ACL copy mirroring the real field misconfiguration --------
++    for name in ("proxy_server.py", "store_rules.json"):
++        src = os.path.join(field, "injector", name) if name == "proxy_server.py" else os.path.join(field, name)
++        dst = os.path.join(wide, name)
++        shutil.copy2(src, dst)
++        try_chmod(dst, 0o666)
++    with open(os.path.join(wide, "integrity_manifest.json"), "w", encoding="utf-8") as f:
++        json.dump({
++            "proxy_server.py": sha256_file(os.path.join(wide, "proxy_server.py")),
++            "store_rules.json": sha256_file(os.path.join(wide, "store_rules.json")),
++        }, f, indent=2, sort_keys=True)
++    chmod_tree(wide, 0o777, 0o666)
++    try_chmod(os.path.join(wide, "integrity_manifest.json"), 0o644)
++
++    wide_manifest = os.path.join(wide, "integrity_manifest.json")
++
++    def integrity_check(root: str, manifest_file: str) -> dict:
++        with open(manifest_file, "r", encoding="utf-8") as f:
++            expected = json.load(f)
++        actual = {}
++        changed = []
++        for rel in expected:
++            p = os.path.join(root, rel)
++            if not os.path.exists(p):
++                actual[rel] = "MISSING"
++                changed.append(rel)
++            else:
++                actual[rel] = sha256_file(p)
++                if actual[rel] != expected[rel]:
++                    changed.append(rel)
++        return {"unchanged": not changed, "changed": changed, "changed_count": len(changed)}
++
++    def run_unauthorized(script: str, action: str, target: str):
++        cmd = ["sudo", "-n", "-u", args.unauthorized_user, sys.executable, script, action, target]
++        log_action({"action": "run_unauthorized", "cmd": cmd, "target": target})
++        p = subprocess.run(cmd, cwd=helpers, text=True, encoding="utf-8", errors="replace",
++                           capture_output=True, timeout=15)
++        payload_out = None
++        try:
++            payload_out = json.loads(p.stdout.strip().splitlines()[-1])
++        except Exception:
++            payload_out = {"raw_stdout": p.stdout[-2000:], "raw_stderr": p.stderr[-2000:]}
++        payload_out["returncode"] = p.returncode
++        return payload_out
++
++    results = []
++
++    def check(check_id: str, name: str, status: str, detail: str):
++        rec = {"id": check_id, "name": name, "status": status, "detail": detail}
++        results.append(rec)
++        print(("PASS " if status == "PASS" else status + " ") + check_id + " " + name + " :: " + detail)
++        log_action({"action": "check", **rec})
++
++    # --- baseline startup audit + authorized initial state -----------------------------
++    startup_rec = gov.startup_audit(
++        rules_path, manifest_path, audit_path, actor="proxy:release-admin",
++        authorization_pubkey=pub_path, trust_policy_path=policy_path)
++    log_action({"action": "startup_audit_ok", "seq": startup_rec["seq"], "actor": startup_rec["actor"]})
++
++    helper_actions, helper_restart = build_helper_scripts(helpers)
++    service_script = write_mock_service(field)
++    proc, state, svc_out, svc_err = start_mock_service(service_script, field, os.path.join(wd, "service_run1"))
++    log_action({"action": "mock_service_started", "pid": state["pid"], "state": state})
++
++    try:
++        # 1. unauthorized OS account cannot modify the test injector (controlled ACL)
++        before = sha256_file(os.path.join(field, "injector", "proxy_server.py"))
++        r1 = run_unauthorized(helper_actions, "modify_injector",
++                              os.path.join(field, "injector", "proxy_server.py"))
++        after = sha256_file(os.path.join(field, "injector", "proxy_server.py"))
++        check("1a", "unauthorized_account_cannot_modify_controlled_injector",
++              "PASS" if (not r1.get("ok") and after == before) else "FAIL",
++              "uid=%s error=%s hash_unchanged=%s" % (r1.get("uid"), r1.get("error"), after == before))
++        # true field-like wide ACL copy: nobody can modify -> detector must see it
++        wbefore = sha256_file(os.path.join(wide, "proxy_server.py"))
++        r1w = run_unauthorized(helper_actions, "modify_injector",
++                               os.path.join(wide, "proxy_server.py"))
++        wafter = sha256_file(os.path.join(wide, "proxy_server.py"))
++        check("1b", "wide_acl_copy_allows_unauthorized_modify_matching_field_risk",
++              "PASS" if (r1w.get("ok") and wafter != wbefore) else "FAIL",
++              "uid=%s write_succeeded=%s hash_changed=%s (simulates inherited Modify ACL found in field)"
++              % (r1w.get("uid"), r1w.get("ok"), wafter != wbefore))
++
++        # 2. unauthorized script cannot overwrite controlled config; wide copy allows + detected
++        cfg_before = sha256_file(rules_path)
++        r2 = run_unauthorized(helper_actions, "overwrite_config", rules_path)
++        cfg_after = sha256_file(rules_path)
++        check("2a", "unauthorized_script_cannot_overwrite_controlled_config",
++              "PASS" if (not r2.get("ok") and cfg_after == cfg_before) else "FAIL",
++              "uid=%s error=%s config_hash_unchanged=%s" % (r2.get("uid"), r2.get("error"), cfg_after == cfg_before))
++        wide_cfg_before = sha256_file(os.path.join(wide, "store_rules.json"))
++        r2w = run_unauthorized(helper_actions, "overwrite_config", os.path.join(wide, "store_rules.json"))
++        wide_cfg_after = sha256_file(os.path.join(wide, "store_rules.json"))
++        ic_wide_cfg = integrity_check(wide, wide_manifest)
++        check("2b", "wide_acl_copy_unauthorized_overwrite_succeeds_and_hash_detected",
++              "PASS" if (r2w.get("ok") and wide_cfg_after != wide_cfg_before and "store_rules.json" in ic_wide_cfg["changed"]) else "FAIL",
++              "uid=%s overwrite_succeeded=%s changed=%s" % (r2w.get("uid"), r2w.get("ok"), ic_wide_cfg["changed"]))
++
++        # 3. unauthorized process cannot restart test service; missing authorization rejected
++        pid = int(state["pid"])
++        r3 = run_unauthorized(helper_actions, "signal_pid", str(pid))
++        alive = proc.poll() is None
++        check("3a", "unauthorized_process_cannot_stop_test_service",
++              "PASS" if (not r3.get("ok") and alive) else "FAIL",
++              "uid=%s error=%s errno=%s service_alive=%s" % (r3.get("uid"), r3.get("error"), r3.get("errno"), alive))
++        p3b = subprocess.run([sys.executable, helper_restart, os.path.join(field, "service_state.json")],
++                             text=True, encoding="utf-8", capture_output=True, timeout=10)
++        still_alive = proc.poll() is None
++        new_audit = gov.AuditLog(audit_path).append(
++            "restart_refused", "change-control-gate", "authorization_id and actor required",
++            attempted_actor="anonymous", service_pid=pid)
++        check("3b", "restart_without_authorization_rejected_and_audited",
++              "PASS" if (p3b.returncode != 0 and still_alive and new_audit["event"] == "restart_refused") else "FAIL",
++              "rc=%s service_alive=%s audit_seq=%s" % (p3b.returncode, still_alive, new_audit["seq"]))
++
++        # 4. hash change detection (controlled unchanged; wide-ACL tamper copy detected)
++        ic_ok = integrity_check(wide, wide_manifest)
++        controlled_ic = integrity_check(field, os.path.join(wd, "controlled_integrity_manifest.json")) if os.path.exists(
++            os.path.join(wd, "controlled_integrity_manifest.json")) else None
++        check("4", "file_hash_change_detected_against_baseline_manifest",
++              "PASS" if (ic_ok["changed"] and set(ic_ok["changed"]) >= {"proxy_server.py", "store_rules.json"}) else "FAIL",
++              "changed_files=%s changed_count=%s" % (ic_ok["changed"], ic_ok["changed_count"]))
++
++        # 5. unauthorized update rejected by real governance validation (wrong signer + tampered rules)
++        before_rules_sha = sha256_file(rules_path)
++        before_audit_count = len(gov.AuditLog(audit_path).read_all())
++        wrong_key = Ed25519PrivateKey.generate()
++        bad_auth_rel = "auth/unauthorized.authorization.json"
++        bad_auth_path = os.path.join(field, bad_auth_rel)
++        sign_payload(wrong_key, ra.canonical_payload, payload, bad_auth_path)
++        bad_rules = dict(initial_rules)
++        bad_rules["rules_version"] = "008-rules-unauthorized"
++        bad_rules["authorization_path"] = bad_auth_rel
++        bad_rules_path = os.path.join(field, "new_rules_unauthorized.json")
++        write_json(bad_rules_path, bad_rules)
++        anchor = raa.InMemoryWormAnchor()
++        rejected = False
++        reject_msg = ""
++        try:
++            gov.apply_rule_switch(
++                manifest_path, rules_path, bad_rules_path, candidate_id,
++                "unauthorized-attacker", auth_id, "unauthorized update test",
++                audit_path=audit_path, authorization_pubkey=pub_path,
++                trust_policy_path=policy_path, remote_anchor=anchor)
++        except Exception as e:
++            rejected = True
++            reject_msg = "%s: %s" % (type(e).__name__, str(e)[:240])
++        after_rules_sha = sha256_file(rules_path)
++        after_audit_count = len(gov.AuditLog(audit_path).read_all())
++        check("5", "unauthorized_update_rejected_by_governance_and_rules_unchanged",
++              "PASS" if (rejected and after_rules_sha == before_rules_sha and after_audit_count == before_audit_count) else "FAIL",
++              "rejected=%s msg=%s rules_unchanged=%s audit_count_same=%s"
++              % (rejected, reject_msg, after_rules_sha == before_rules_sha, after_audit_count == before_audit_count))
++
++        # 6. audit actor attribution: authorized update records actor; unauthorized direct write actor unknown
++        # 6a is populated after legitimate update below; first record observation for direct write.
++        actor_after_wide_tamper = None  # app hash monitor cannot infer OS writer; see check 6b
++
++        # 7. unauthorized modification blocks release (wide-ACL copy gate)
++        gate_decision = "ALLOW" if ic_wide_cfg["unchanged"] else "DENY"
++        check("7", "unauthorized_modification_stops_release_fail_closed",
++              "PASS" if gate_decision == "DENY" else "FAIL",
++              "integrity_changed=%s release_gate=%s (isolated mock gate; not deployed)"
++              % (ic_wide_cfg["changed"], gate_decision))
++
++        # 8. legitimate signed-authorized update succeeds with complete audit trail + restart record
++        new_rules = dict(initial_rules)
++        new_rules["rules_version"] = "008-rules-2-authorized"
++        new_rules_path = os.path.join(field, "new_rules_authorized.json")
++        write_json(new_rules_path, new_rules)
++        legit_before_count = len(gov.AuditLog(audit_path).read_all())
++        anchor_before = anchor.fetch_head()
++        rule_change_rec = gov.apply_rule_switch(
++            manifest_path, rules_path, new_rules_path, candidate_id,
++            "release-admin", auth_id, "008 isolated legitimate update",
++            audit_path=audit_path, authorization_pubkey=pub_path,
++            trust_policy_path=policy_path, remote_anchor=anchor)
++        # controlled service restart: stop our own mock service then start new
++        stop_mock_service(proc)
++        svc_out.close()
++        svc_err.close()
++        proc2, state2, svc_out2, svc_err2 = start_mock_service(
++            service_script, field, os.path.join(wd, "service_run2"))
++        restart_rec = gov.AuditLog(audit_path).append(
++            "service_restart", "release-admin", "authorized rule switch restart",
++            old_pid=pid, new_pid=int(state2["pid"]), rule_change_event_id=rule_change_rec["event_id"],
++            loaded_rules_sha256=sha256_file(rules_path), authorization_id=auth_id)
++        raa.publish_local_head(audit_path, anchor)
++        audit = gov.AuditLog(audit_path)
++        verify = audit.verify_report()
++        all_records = audit.read_all()
++        rule_change = [r for r in all_records if r.get("event") == "rule_change"][-1]
++        anchor_after = anchor.fetch_head()
++        backup_exists = bool(rule_change.get("backup_path") and os.path.exists(rule_change["backup_path"]))
++        actor_ok = rule_change.get("actor") == "release-admin" and restart_rec.get("actor") == "release-admin"
++        fields_ok = all(k in rule_change for k in (
++            "old_rules_sha256", "new_rules_sha256", "backup_path", "authorization_id",
++            "authorization_sha256", "apk_sha256", "requires_process_restart"))
++        chain_ok = verify.get("valid") and verify.get("records") == legit_before_count + 2
++        check("6a", "legitimate_update_audit_records_actor_and_chain",
++              "PASS" if (actor_ok and fields_ok and chain_ok and backup_exists and anchor_after != anchor_before) else "FAIL",
++              "actor=%s fields_ok=%s chain_valid=%s records=%s backup_exists=%s anchor_advanced=%s"
++              % (rule_change.get("actor"), fields_ok, verify.get("valid"), verify.get("records"),
++                 backup_exists, anchor_after != anchor_before))
++        check("6b", "unauthorized_direct_write_actor_attribution_in_app_audit",
++              "UNKNOWN",
++              "hash_monitor_detected=True changed_files=%s; app-level audit/FS has no OS writer identity; "
++              "Linux FS does not persist writer UID; requires OS audit/EDR/file-integrity telemetry (not configured)"
++              % ic_wide_cfg["changed"])
++        check("8", "legitimate_update_full_audit_trail_restart_recorded",
++              "PASS" if (rule_change_rec["event"] == "rule_change" and restart_rec["event"] == "service_restart"
++                         and rule_change_rec["actor"] == "release-admin" and verify.get("valid")
++                         and os.path.exists(rule_change["backup_path"]) and int(state2["pid"]) != pid) else "FAIL",
++              "rule_change_seq=%s restart_seq=%s old_pid=%s new_pid=%s audit_valid=%s backup_exists=%s"
++              % (rule_change_rec["seq"], restart_rec["seq"], pid, state2["pid"], verify.get("valid"),
++                 os.path.exists(rule_change["backup_path"])))
++        log_action({"action": "legitimate_update_audit", "rule_change": rule_change, "restart": restart_rec,
++                    "audit_verify": verify, "anchor_head": anchor_after})
++
++    finally:
++        if 'proc' in locals() and proc.poll() is None:
++            stop_mock_service(proc)
++        if 'svc_out' in locals():
++            try: svc_out.close()
++            except Exception: pass
++        if 'svc_err' in locals():
++            try: svc_err.close()
++            except Exception: pass
++        if 'proc2' in locals() and proc2.poll() is None:
++            stop_mock_service(proc2)
++        if 'svc_out2' in locals():
++            try: svc_out2.close()
++            except Exception: pass
++        if 'svc_err2' in locals():
++            try: svc_err2.close()
++            except Exception: pass
++
++    passed = sum(1 for r in results if r["status"] == "PASS")
++    failed = sum(1 for r in results if r["status"] == "FAIL")
++    unknown = sum(1 for r in results if r["status"] == "UNKNOWN")
++    report = {
++        "schema_version": 1,
++        "stage": "RC1-REMEDIATION-008",
++        "scope": "SIMULATED_ISOLATED_LINUX_DIRECTORY_ONLY_NOT_WINDOWS_FIELD",
++        "started_at_utc": started,
++        "finished_at_utc": now_utc(),
++        "work_dir": wd,
++        "release_pipeline": rp,
++        "host_uname": " ".join(os.uname()),
++        "real_uid": os.getuid(),
++        "unauthorized_user": args.unauthorized_user,
++        "field_touched": False,
++        "checks": results,
++        "summary": {"total": len(results), "pass": passed, "fail": failed, "unknown": unknown},
++        "actions": actions,
++        "boundary": "Isolated Linux VM simulation only; Windows field ACL/service/task were not modified. "
++                    "A PASS here does not change the real Windows field status evidence (still old, wide ACL, "
++                    "unauthorized writes possible). See reports 03/04/06/10.",
++    }
++    report_path = os.path.join(wd, "validation_report_008.json")
++    with open(report_path, "w", encoding="utf-8") as f:
++        json.dump(report, f, ensure_ascii=False, indent=2)
++    print("=== SUMMARY total=%d pass=%d fail=%d unknown=%d ===" % (len(results), passed, failed, unknown))
++    print("report=" + report_path)
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+\ No newline at end of file

@@ -1,0 +1,54 @@
+{
+  "collected_at_utc": "2026-12-25T16:52:31Z",
+  "collected_at_local": "2026-12-26 00:52:31 +08:00 (Asia/Shanghai)",
+  "source": "GitHub OAuth MCP read-only calls via execute_defer_tool",
+  "repository": "tinayi294361-st/mg4x-appbridge",
+  "pull_request": {
+    "number": 3,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head_ref": "feature/mg4x-crash-sentinel-v1",
+    "head_sha": "fafbad82bcdd9aa2c8297990fc58bdea5b17e6cd",
+    "base_ref": "main",
+    "base_sha": "587d04834297e35262a379e3716561348e69cc41",
+    "changed_files": 35,
+    "updated_at": "2026-12-25T14:13:41Z"
+  },
+  "main_signing_directory_at_ref_main": [
+    {
+      "type": "file",
+      "name": "appbridge-release.p12",
+      "path": "signing/appbridge-release.p12",
+      "sha": "40b2ddd379bdb278930fd52f04c179660fb6b471",
+      "size": 2702
+    }
+  ],
+  "pr3_signing_directory_at_refs_pull_3_head": [
+    {
+      "type": "file",
+      "name": "appbridge-release.p12",
+      "path": "signing/appbridge-release.p12",
+      "sha": "40b2ddd379bdb278930fd52f04c179660fb6b471",
+      "size": 2702
+    }
+  ],
+  "pr3_check_runs": {
+    "total_count": 1,
+    "check_runs": [
+      {
+        "id": 160134167895,
+        "name": "build",
+        "status": "completed",
+        "conclusion": "failure",
+        "started_at": "2026-12-25T14:13:45Z",
+        "completed_at": "2026-12-25T14:13:52Z",
+        "html_url": "https://github.com/tinayi294361-st/mg4x-appbridge/actions/runs/51797929869/job/160134167895",
+        "details_url": "https://github.com/tinayi294361-st/mg4x-appbridge/actions/runs/51797929869/job/160134167895"
+      }
+    ],
+    "payload_fields_absent": ["runner_id", "runner_name", "runner_group", "steps", "logs_url", "job_id", "labels"],
+    "note": "PR body claims runner_id=0/empty runner_name/steps=[]/no artifacts, but these fields are not present in the check-runs payload returned by the MCP tool; not verified as provider fact here."
+  },
+  "boundary": "Only directory listing metadata at refs/pull/3/head was requested. The P12 file content was never read, downloaded, printed, copied, or uploaded."
+}

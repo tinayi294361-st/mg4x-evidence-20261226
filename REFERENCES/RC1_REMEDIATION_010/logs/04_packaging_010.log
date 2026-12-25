@@ -1,0 +1,30 @@
+010 packaging log — 2026-12-26T01:30:00+08:00
+
+[1] 010 code regression (final commit bb222b80bbc76429efd1296d6597e374cfde423f):
+python3 -m unittest -v test_governance.py test_governance_006.py test_governance_010.py
+result: Ran 51 tests in 3.672s — OK
+log: logs/03_all_tests_with_010.log
+
+[2] 010 patch:
+git diff --binary 8bf1158940279ab49d2ab1c9afd22c3c95bbeeae..bb222b80bbc76429efd1296d6597e374cfde423f
+output: patches/010_code_residuals.patch (71,594 bytes)
+sha256: e2846d853a9b672b011b39b092311da05d069a4027b986e4e73a2ea9ed102c85
+
+[3] 010 evidence directory private-key marker scan:
+grep -RIl "BEGIN .*PRIVATE KEY" RC1_REMEDIATION_010
+result: 0 hits
+no __pycache__/pyc present
+
+[4] RC1/009 code comparison package:
+cd MG4X_RC1_vs_009_code && sha256sum -c SHA256SUMS_RC1_009.txt
+result: all 540 entries OK (two source trees 249 + 289 files, diff, history bundle)
+zip: MG4X_RC1_vs_009_code.zip (321,444,445 bytes)
+sha256: f8d53ff5f1d9ba4c02e6635a121d0015bd00eb8ab63a27aaef1c0ec9f699f685
+unzip -t: No errors detected
+
+[5] 010 evidence package:
+SHA256SUMS_010.txt generated for all files under RC1_REMEDIATION_010/ (excluding SHA256SUMS_010.txt itself)
+RC1_REMEDIATION_010_Evidence.zip generated from RC1_REMEDIATION_010/
+final zip sha256 is recorded in external RC1_REMEDIATION_010_Evidence.zip.sha256 (not embedded to avoid circular hash)
+
+[6] No Windows site access, no private key access, no APK publish, no merge.

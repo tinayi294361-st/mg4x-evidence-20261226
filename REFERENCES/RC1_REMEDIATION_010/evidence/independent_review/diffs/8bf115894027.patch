@@ -1,0 +1,653 @@
+commit 8bf1158940279ab49d2ab1c9afd22c3c95bbeeae
+Author:     Doubao Lab <doubao-lab@local>
+AuthorDate: Sat Dec 26 01:05:08 2026 +0800
+Commit:     Doubao Lab <doubao-lab@local>
+CommitDate: Sat Dec 26 01:05:08 2026 +0800
+
+    test(rc1-remediation-009): add isolated SSH/change-control validation harness
+
+diff --git a/release-pipeline/tests/change_control_validation_009.py b/release-pipeline/tests/change_control_validation_009.py
+new file mode 100644
+index 0000000..edb1ef3
+--- /dev/null
++++ b/release-pipeline/tests/change_control_validation_009.py
+@@ -0,0 +1,638 @@
++#!/usr/bin/env python3
++"""REMEDIATION 009 isolated SSH/change-control validation (SIMULATED only).
++
++Runs ONLY inside a fresh isolated work directory. It never contacts the real Windows field,
++never invokes ssh/tailscale, never uses a real SSH private key, and never touches production
++credentials or services. Identity/key records are synthetic and exist only to exercise the
++control logic; results are labelled SIMULATED and cannot substitute for a real Windows field
++or real WORM verification.
++"""
++from __future__ import annotations
++
++import argparse
++import base64
++import datetime as _dt
++import hashlib
++import json
++import os
++import shutil
++import signal
++import stat
++import subprocess
++import sys
++import time
++from cryptography.hazmat.primitives import serialization
++from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
++
++
++def now_utc():
++    return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def sha256_file(path):
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for chunk in iter(lambda: f.read(65536), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def write_json(path, obj):
++    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
++    with open(path, "w", encoding="utf-8") as f:
++        json.dump(obj, f, ensure_ascii=False, indent=2, sort_keys=True)
++        f.write("\n")
++
++
++def sign_payload(private_key, canonical_fn, payload, path):
++    env = {"schema_version": 1, "algorithm": "Ed25519", "payload": payload,
++           "signature_b64": base64.b64encode(private_key.sign(canonical_fn(payload))).decode("ascii")}
++    write_json(path, env)
++    return path
++
++
++def make_helper(helpers_dir):
++    os.makedirs(helpers_dir, exist_ok=True)
++    path = os.path.join(helpers_dir, "unauthorized_actions_009.py")
++    with open(path, "w", encoding="utf-8") as f:
++        f.write(r'''#!/usr/bin/env python3
++import json, os, signal, sys
++def main():
++    action, target = sys.argv[1], sys.argv[2]
++    out = {"action": action, "target": target, "ok": False, "uid": os.getuid()}
++    try:
++        if action == "read_file":
++            with open(target, "rb") as fp:
++                out["bytes_read"] = len(fp.read(4096))
++            out["ok"] = True
++        elif action == "modify_injector":
++            with open(target, "ab") as fp:
++                fp.write(b"\n# unauthorized 009 test tamper\n")
++            out["ok"] = True
++        elif action == "overwrite_config":
++            with open(target, "w", encoding="utf-8") as fp:
++                json.dump({"tampered": True, "by": "unauthorized-009-test"}, fp)
++            out["ok"] = True
++        elif action == "signal_pid":
++            os.kill(int(target), signal.SIGTERM)
++            out["ok"] = True
++        else:
++            out["error"] = "unknown action"
++    except OSError as e:
++        out["error"] = type(e).__name__
++        out["errno"] = getattr(e, "errno", None)
++        out["message"] = str(e)
++    print(json.dumps(out, ensure_ascii=False))
++    return 0 if out["ok"] else 7
++if __name__ == "__main__":
++    raise SystemExit(main())
++''')
++    os.chmod(path, 0o755)
++    return path
++
++
++def make_mock_service(field_dir):
++    path = os.path.join(field_dir, "mock_release_service_009.py")
++    with open(path, "w", encoding="utf-8") as f:
++        f.write(r'''#!/usr/bin/env python3
++import argparse, json, os, signal, time
++from datetime import datetime, timezone
++STOP = {"flag": False}
++def handler(signum, frame):
++    STOP["flag"] = True
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--field", required=True)
++    args = ap.parse_args()
++    field = os.path.abspath(args.field)
++    signal.signal(signal.SIGTERM, handler)
++    signal.signal(signal.SIGINT, handler)
++    state = {"pid": os.getpid(),
++             "started_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++             "mode": "ISOLATED_MOCK_SERVICE_009_NOT_REAL_PROXY"}
++    tmp = os.path.join(field, "service_state.json.tmp")
++    with open(tmp, "w", encoding="utf-8") as fp:
++        json.dump(state, fp, sort_keys=True)
++    os.replace(tmp, os.path.join(field, "service_state.json"))
++    while not STOP["flag"]:
++        time.sleep(0.1)
++    return 0
++if __name__ == "__main__":
++    raise SystemExit(main())
++''')
++    return path
++
++
++def start_mock_service(script, field_dir, prefix):
++    state_path = os.path.join(field_dir, "service_state.json")
++    if os.path.exists(state_path):
++        os.unlink(state_path)
++    out = open(prefix + ".stdout.log", "wb")
++    err = open(prefix + ".stderr.log", "wb")
++    proc = subprocess.Popen([sys.executable, script, "--field", field_dir], cwd=field_dir,
++                            stdout=out, stderr=err, start_new_session=True)
++    deadline = time.time() + 5
++    while time.time() < deadline:
++        if os.path.exists(state_path):
++            try:
++                st = json.load(open(state_path, encoding="utf-8"))
++                if int(st.get("pid", -1)) == proc.pid:
++                    return proc, st, out, err
++            except Exception:
++                pass
++        if proc.poll() is not None:
++            break
++        time.sleep(0.05)
++    proc.terminate()
++    raise RuntimeError("mock service did not start")
++
++
++def stop_mock_service(proc):
++    if proc is not None and proc.poll() is None:
++        proc.terminate()
++        try:
++            proc.wait(timeout=5)
++        except subprocess.TimeoutExpired:
++            proc.kill()
++            proc.wait(timeout=5)
++
++
++def acl_descriptor(path):
++    st = os.stat(path)
++    mode = stat.S_IMODE(st.st_mode)
++    return {"mode": oct(mode), "uid": st.st_uid, "gid": st.st_gid,
++            "world_writable": bool(mode & stat.S_IWOTH),
++            "group_writable": bool(mode & stat.S_IWGRP),
++            "sha256": sha256_file(path)}
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--release-pipeline", required=True)
++    ap.add_argument("--work-dir", required=True)
++    ap.add_argument("--unauthorized-user", default="nobody")
++    args = ap.parse_args(argv)
++    rp = os.path.realpath(args.release_pipeline)
++    wd = os.path.realpath(args.work_dir)
++    if "mg4-apk-injector" in wd.lower():
++        raise SystemExit("refusing: workdir name contains MG4-APK-Injector")
++    if os.path.commonpath([rp, wd]) == rp:
++        raise SystemExit("refusing: workdir inside release-pipeline")
++    if os.path.exists(wd) and os.listdir(wd):
++        raise SystemExit("refusing: work-dir must be fresh/empty")
++    os.makedirs(wd, exist_ok=True)
++    os.chmod(wd, 0o755)
++
++    field = os.path.join(wd, "field")
++    keys = os.path.join(wd, "keys")
++    helpers = os.path.join(wd, "helpers")
++    for d in (field, keys, helpers, os.path.join(field, "injector"), os.path.join(field, "apk"),
++              os.path.join(field, "auth"), os.path.join(field, "trust")):
++        os.makedirs(d, exist_ok=True)
++    os.chmod(keys, 0o700)
++    os.chmod(helpers, 0o755)
++    os.chmod(field, 0o755)
++    for sub in ("injector", "apk", "auth", "trust"):
++        os.chmod(os.path.join(field, sub), 0o755)
++
++    for name in ("governance.py", "governance_cli.py", "proxy_server.py", "release_authorization.py",
++                 "remote_audit_anchor.py", "trust_policy.py"):
++        dst = os.path.join(field, "injector", name)
++        shutil.copy2(os.path.join(rp, "injector", name), dst)
++        os.chmod(dst, 0o644)
++    sys.path.insert(0, os.path.join(field, "injector"))
++    import governance as gov  # noqa: E402
++    import release_authorization as ra  # noqa: E402
++    import remote_audit_anchor as raa  # noqa: E402
++
++    # Isolated test-only authorization key (NOT an SSH key, NOT production).
++    priv = Ed25519PrivateKey.generate()
++    priv_path = os.path.join(keys, "authorization_009_test_only.private.pem")
++    with open(priv_path, "wb") as f:
++        f.write(priv.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
++                                   serialization.NoEncryption()))
++    os.chmod(priv_path, 0o600)
++    pub_path = os.path.join(field, "trust", "authorization_public_009_test_only.pem")
++    with open(pub_path, "wb") as f:
++        f.write(priv.public_key().public_bytes(serialization.Encoding.PEM,
++                                               serialization.PublicFormat.SubjectPublicKeyInfo))
++    os.chmod(pub_path, 0o644)
++    pub_fp = ra.public_key_fingerprint(pub_path)
++    policy_path = os.path.join(field, "trust", "dev_policy_009.json")
++    write_json(policy_path, {"schema_version": 1, "mode": "DEV", "trust_root_status": "CONFIGURED",
++                             "anchor_key_fingerprint_sha256": pub_fp,
++                             "notes": "009 isolated test DEV policy; NOT production"})
++    os.chmod(policy_path, 0o644)
++
++    apk_rel = "apk/isolated-009.apk"
++    apk_path = os.path.join(field, apk_rel)
++    original_apk = b"MG4X-009-ISOLATED-SYNTHETIC-NON-PUBLISHABLE-TEST-APK" * 160
++    with open(apk_path, "wb") as f:
++        f.write(original_apk)
++    os.chmod(apk_path, 0o644)
++    apk_sha = sha256_file(apk_path)
++    candidate_id = "CC-009-ISOLATED"
++    auth_id = "AUTH-CC-009-ISOLATED-001"
++    release = {
++        "candidate_id": candidate_id, "state": "CANDIDATE",
++        "application_id": "com.mg4x.copilot", "version_code": 20900,
++        "version_name": "2.0.0-009-isolated", "git_commit": "4" * 40,
++        "git_tag": "v2.0.0-rc1-009-isolated-test",
++        "source_archive": "src/isolated-009.tar.gz", "source_archive_sha256": "5" * 64,
++        "build_log": "logs/isolated-009-build.log", "build_env": "isolated-009-test-env",
++        "gradle_version": "8.2", "android_sdk": "platforms/android-33", "compile_sdk": 33,
++        "d8_r8_version": "D8-ISOLATED-TEST", "apk_path": apk_rel, "apk_sha256": apk_sha,
++        "signer_cert_sha256": "6" * 64, "signer_subject": "CN=MG4X-009-Isolated-Test-ONLY",
++        "abi_list": ["arm64-v8a"], "native_libs": ["lib/arm64-v8a/libisolated009.so"],
++        "dependency_lock": "libs.lock", "test_results": "logs/isolated-009-junit.txt",
++        "independent_review": "reports/isolated-009-review.md",
++        "approved_by": "isolated-approver-009", "approved_at": "2026-12-26T00:00:00Z",
++        "authorization_id": auth_id,
++    }
++    manifest_path = os.path.join(field, "release_manifest.json")
++    write_json(manifest_path, {"schema_version": 1,
++                               "policy": {"authorization_max_validity_hours": 24},
++                               "releases": [release]})
++    os.chmod(manifest_path, 0o644)
++    auth_rel = "auth/CC-009-isolated.authorization.json"
++    auth_path = os.path.join(field, auth_rel)
++    now = _dt.datetime.now(_dt.timezone.utc)
++    payload = {
++        "authorization_id": auth_id, "candidate_id": candidate_id, "apk_sha256": apk_sha,
++        "package_name": release["application_id"], "version_code": release["version_code"],
++        "version_name": release["version_name"], "git_commit": release["git_commit"],
++        "git_tag": release["git_tag"], "signer_cert_sha256": release["signer_cert_sha256"],
++        "authorized_at": (now - _dt.timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "expires_at": (now + _dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "authorized_by": "isolated-test-authority-009",
++        "purpose": "009 isolated SSH/change-control validation only; NOT A RELEASE",
++    }
++    sign_payload(priv, ra.canonical_payload, payload, auth_path)
++    os.chmod(auth_path, 0o644)
++    rules_path = os.path.join(field, "store_rules.json")
++    initial_rules = {
++        "rules_version": "009-rules-1", "candidate_id": candidate_id,
++        "authorization_path": auth_rel, "apk_path": apk_rel, "apk_sha256": apk_sha,
++        "apk_size": os.path.getsize(apk_path),
++        "serve": [{"host": "app.example.test", "path_prefix": "/download/",
++                   "path_suffix": ".apk", "file": apk_rel}],
++        "patch": [],
++    }
++    write_json(rules_path, initial_rules)
++    os.chmod(rules_path, 0o644)
++    audit_path = os.path.join(field, "injector_audit.jsonl")
++    anchor = raa.InMemoryWormAnchor()
++    started = now_utc()
++    results, actions, identity_audit_rows = [], [], []
++
++    def log_action(obj):
++        rec = {"ts_utc": now_utc(), **obj}
++        actions.append(rec)
++        print("[ACTION]", json.dumps(rec, ensure_ascii=False))
++
++    print("=== REMEDIATION 009 isolated SSH/change-control validation ===")
++    print("scope=SIMULATED_LINUX_ISOLATED_DIRECTORY_ONLY_NOT_WINDOWS_FIELD")
++    print("work_dir=" + wd)
++    log_action({"action": "start", "scope": "SIMULATED_ISOLATED_LINUX_NOT_WINDOWS_FIELD", "work_dir": wd})
++
++    def check(cid, name, ok, detail, status_if_false="FAIL"):
++        status = "PASS" if ok else status_if_false
++        rec = {"id": cid, "name": name, "status": status, "detail": detail}
++        results.append(rec)
++        print(status + " " + cid + " " + name + " :: " + detail)
++        log_action({"action": "check", **rec})
++        return rec
++
++    def append_main(event, actor, reason="", **fields):
++        rec = gov.AuditLog(audit_path).append(event, actor, reason=reason, **fields)
++        raa.publish_local_head(audit_path, anchor)
++        return rec
++
++    # Baseline startup audit (local chain head must be aligned to the simulated remote anchor).
++    startup = gov.startup_audit(rules_path, manifest_path, audit_path, actor="proxy:release-admin",
++                                authorization_pubkey=pub_path, trust_policy_path=policy_path)
++    raa.publish_local_head(audit_path, anchor)
++    initial_audit_bytes = open(audit_path, "rb").read()
++    initial_head_bytes = open(audit_path + ".head", "rb").read()
++    log_action({"action": "startup_audit_ok", "seq": startup["seq"], "actor": startup["actor"]})
++
++    helper = make_helper(helpers)
++    service_script = make_mock_service(field)
++    proc, state, svc_out, svc_err = start_mock_service(service_script, field,
++                                                       os.path.join(wd, "service_run1"))
++    service_pid = int(state["pid"])
++
++    def run_as_nobody(action, target):
++        cmd = ["sudo", "-n", "-u", args.unauthorized_user, sys.executable, helper, action, target]
++        p = subprocess.run(cmd, cwd=helpers, text=True, encoding="utf-8", errors="replace",
++                           capture_output=True, timeout=15)
++        try:
++            out = json.loads(p.stdout.strip().splitlines()[-1])
++        except Exception:
++            out = {"raw_stdout": p.stdout[-1500:], "raw_stderr": p.stderr[-1500:]}
++        out["returncode"] = p.returncode
++        log_action({"action": "run_as_nobody", "args": [action, target], "out": out})
++        return out
++
++    # Simulated SSH identity registry. No real SSH keys or Tailscale calls are involved.
++    identities = {"fp_alice": ["alice"], "fp_bob": ["bob"],
++                  "fp_shared": ["alice", "bob"]}
++    identity_audit_path = os.path.join(field, "identity_audit.jsonl")
++    identity_anchor = raa.InMemoryWormAnchor()
++
++    def simulated_ssh_login(fp, source="100.101.178.3 (SIMULATED muse)"):
++        principals = identities.get(fp, [])
++        if len(principals) == 1:
++            status, subject = "UNIQUE", principals[0]
++        elif len(principals) > 1:
++            status, subject = "SHARED_KEY", "UNKNOWN_SHARED_KEY"
++        else:
++            status, subject = "UNKNOWN", "UNKNOWN_SUBJECT"
++        rec = gov.AuditLog(identity_audit_path).append(
++            "ssh_login_simulated", subject, "SIMULATED ssh login; no real SSH used",
++            key_fingerprint=fp, source=source, identity_status=status)
++        raa.publish_local_head(identity_audit_path, identity_anchor)
++        out = {"key_fingerprint": fp, "identity_status": status, "subject": subject,
++               "audit_seq": rec["seq"], "audit_actor": rec["actor"]}
++        log_action({"action": "simulated_ssh_login", **out})
++        return out
++
++    def release_gate(login, gate_audit_path, acl_ok=True, integrity_ok=True, override_anchor=None):
++        """SIMULATED fail-closed release/publish gate combining identity, audit and integrity."""
++        reasons = []
++        if login is None or login.get("identity_status") != "UNIQUE":
++            reasons.append("identity_not_unique_or_UNKNOWN")
++        if not acl_ok:
++            reasons.append("acl_integrity_failed")
++        if not integrity_ok:
++            reasons.append("file_integrity_failed")
++        if gate_audit_path and os.path.exists(gate_audit_path):
++            audit = gov.AuditLog(gate_audit_path)
++            rep = audit.verify_report()
++            if not rep.get("valid"):
++                reasons.append("audit_chain_invalid")
++            elif int(rep.get("records") or 0) == 0:
++                reasons.append("audit_records_missing")
++            else:
++                try:
++                    raa.verify_local_against_remote(gate_audit_path,
++                                                    override_anchor or anchor)
++                except Exception as e:
++                    reasons.append("remote_anchor_check_failed:" + type(e).__name__)
++        else:
++            reasons.append("audit_records_missing")
++        try:
++            gov.validate_rules_authorized(
++                gov.load_json(rules_path), gov.load_manifest(manifest_path), candidate_id,
++                field, pub_path, verify_file=True,
++                authorization_path=initial_rules["authorization_path"], trust_policy_path=policy_path)
++        except Exception as e:
++            reasons.append("authorization_or_rules_rejected:" + type(e).__name__)
++        decision = {"decision": "ALLOW" if not reasons else "DENY", "reasons": reasons}
++        log_action({"action": "release_gate", **decision})
++        return decision
++
++    # 01 different accounts have different access permissions
++    try:
++        nobody_read = run_as_nobody("read_file", os.path.join(field, "injector", "proxy_server.py"))
++        before01 = sha256_file(os.path.join(field, "injector", "proxy_server.py"))
++        nobody_write = run_as_nobody("modify_injector", os.path.join(field, "injector", "proxy_server.py"))
++        after01 = sha256_file(os.path.join(field, "injector", "proxy_server.py"))
++        owner_probe = os.path.join(field, "owner_write_probe_009.txt")
++        with open(owner_probe, "w", encoding="utf-8") as f:
++            f.write("owner-write-allowed-simulated\n")
++        owner_write_ok = os.path.isfile(owner_probe)
++        check("01", "different_accounts_have_different_permissions",
++              bool(nobody_read.get("ok")) and not nobody_write.get("ok") and after01 == before01 and owner_write_ok,
++              "nobody_read_ok=%s nobody_write_ok=%s errno=%s hash_unchanged=%s owner_write_ok=%s"
++              % (nobody_read.get("ok"), nobody_write.get("ok"), nobody_write.get("errno"),
++                 after01 == before01, owner_write_ok))
++    finally:
++        if "owner_probe" in locals() and os.path.exists(owner_probe):
++            os.unlink(owner_probe)
++
++    # 02 different public keys map to different audit subjects
++    login_alice = simulated_ssh_login("fp_alice")
++    login_bob = simulated_ssh_login("fp_bob")
++    audit_rows = gov.AuditLog(identity_audit_path).read_all()
++    actors02 = [r.get("actor") for r in audit_rows if r.get("event") == "ssh_login_simulated"]
++    check("02", "different_public_keys_map_to_different_audit_subjects",
++          login_alice["identity_status"] == "UNIQUE" and login_bob["identity_status"] == "UNIQUE"
++          and login_alice["subject"] != login_bob["subject"]
++          and "alice" in actors02 and "bob" in actors02
++          and login_alice["key_fingerprint"] != login_bob["key_fingerprint"],
++          "alice=%s/%s bob=%s/%s distinct_audit_actors=%s"
++          % (login_alice["key_fingerprint"], login_alice["audit_actor"],
++             login_bob["key_fingerprint"], login_bob["audit_actor"], sorted(set(actors02))))
++
++    # 03 shared public key cannot impersonate a natural person and cannot authorize release
++    login_shared = simulated_ssh_login("fp_shared")
++    gate_shared = release_gate(login_shared, audit_path)
++    check("03", "shared_public_key_cannot_impersonate_different_person",
++          login_shared["identity_status"] == "SHARED_KEY"
++          and login_shared["subject"] not in ("alice", "bob")
++          and gate_shared["decision"] == "DENY",
++          "identity_status=%s subject=%s gate=%s reasons=%s"
++          % (login_shared["identity_status"], login_shared["subject"], gate_shared["decision"],
++             gate_shared["reasons"]))
++
++    # 04 unauthorized modification of file denied
++    f04 = os.path.join(field, "injector", "proxy_server.py")
++    h04_before = sha256_file(f04)
++    w04 = run_as_nobody("modify_injector", f04)
++    h04_after = sha256_file(f04)
++    check("04", "unauthorized_modification_of_file_denied",
++          not w04.get("ok") and w04.get("errno") in (1, 13) and h04_before == h04_after,
++          "ok=%s errno=%s error=%s hash_unchanged=%s"
++          % (w04.get("ok"), w04.get("errno"), w04.get("error"), h04_before == h04_after))
++
++    # 05 unauthorized restart/stop of isolated mock service denied
++    sig05 = run_as_nobody("signal_pid", str(service_pid))
++    alive05 = proc.poll() is None
++    check("05", "unauthorized_service_restart_denied",
++          not sig05.get("ok") and sig05.get("errno") in (1, 13) and alive05,
++          "ok=%s errno=%s error=%s service_alive=%s"
++          % (sig05.get("ok"), sig05.get("errno"), sig05.get("error"), alive05))
++
++    # 06 unauthorized config replacement denied (OS-level + governance wrong-signer rejection)
++    h06_before = sha256_file(rules_path)
++    w06 = run_as_nobody("overwrite_config", rules_path)
++    h06_after = sha256_file(rules_path)
++    rule_count06 = len(gov.AuditLog(audit_path).read_all())
++    wrong_key = Ed25519PrivateKey.generate()
++    bad_auth_rel = "auth/unauthorized-009.authorization.json"
++    sign_payload(wrong_key, ra.canonical_payload, payload, os.path.join(field, bad_auth_rel))
++    bad_rules = dict(initial_rules)
++    bad_rules["rules_version"] = "009-rules-unauthorized"
++    bad_rules["authorization_path"] = bad_auth_rel
++    bad_rules_path = os.path.join(field, "new_rules_unauthorized_009.json")
++    write_json(bad_rules_path, bad_rules)
++    rejected06, msg06 = False, ""
++    try:
++        gov.apply_rule_switch(manifest_path, rules_path, bad_rules_path, candidate_id,
++                              "unauthorized-attacker", auth_id, "unauthorized update test",
++                              audit_path=audit_path, authorization_pubkey=pub_path,
++                              trust_policy_path=policy_path, remote_anchor=anchor)
++    except Exception as e:
++        rejected06, msg06 = True, "%s: %s" % (type(e).__name__, str(e)[:180])
++    h06_after_gov = sha256_file(rules_path)
++    rule_count06_after = len(gov.AuditLog(audit_path).read_all())
++    check("06", "unauthorized_config_replacement_denied",
++          not w06.get("ok") and h06_after == h06_before and rejected06
++          and h06_after_gov == h06_before and rule_count06_after == rule_count06,
++          "nobody_write_ok=%s hash_unchanged=%s governance_rejected=%s rules_unchanged=%s audit_same=%s msg=%s"
++          % (w06.get("ok"), h06_after == h06_before, rejected06, h06_after_gov == h06_before,
++             rule_count06_after == rule_count06, msg06))
++
++    # 07 file change can be associated with process + audit event (legitimate update)
++    new_rules = dict(initial_rules)
++    new_rules["rules_version"] = "009-rules-2-authorized"
++    new_rules_path = os.path.join(field, "new_rules_authorized_009.json")
++    write_json(new_rules_path, new_rules)
++    rec07 = gov.apply_rule_switch(
++        manifest_path, rules_path, new_rules_path, candidate_id, "release-admin", auth_id,
++        "009 isolated legitimate authorized update", audit_path=audit_path,
++        authorization_pubkey=pub_path, trust_policy_path=policy_path, remote_anchor=anchor)
++    restart07 = append_main("service_restart", "release-admin", "isolated authorized restart record",
++                            old_pid=service_pid, new_pid=service_pid,
++                            rule_change_event_id=rec07["event_id"],
++                            loaded_rules_sha256=sha256_file(rules_path), authorization_id=auth_id)
++    rule_now_sha = sha256_file(rules_path)
++    rec07_ok = (rec07.get("actor") == "release-admin" and rec07.get("pid") == os.getpid()
++                and rec07.get("old_rules_sha256") == h06_before
++                and rec07.get("new_rules_sha256") == rule_now_sha
++                and os.path.exists(rec07.get("backup_path", ""))
++                and restart07.get("pid") == os.getpid())
++    audit07 = gov.AuditLog(audit_path).verify_report()
++    check("07", "file_change_associated_with_process_and_audit_event",
++          rec07_ok and audit07.get("valid"),
++          "rule_change_pid=%s harness_pid=%s old_sha=%s new_sha=%s audit_valid=%s restart_event_id=%s"
++          % (rec07.get("pid"), os.getpid(), rec07.get("old_rules_sha256"),
++             rec07.get("new_rules_sha256"), audit07.get("valid"), restart07.get("event_id")))
++
++    # 08 missing audit record causes release gate to refuse
++    missing_audit = os.path.join(wd, "missing_audit_009.jsonl")
++    gate08_missing = release_gate(login_alice, missing_audit)
++    gate08_present = release_gate(login_alice, audit_path)
++    check("08", "missing_audit_records_blocks_release",
++          gate08_missing["decision"] == "DENY" and "audit_records_missing" in gate08_missing["reasons"]
++          and gate08_present["decision"] == "ALLOW",
++          "missing_gate=%s reasons=%s present_gate=%s"
++          % (gate08_missing["decision"], gate08_missing["reasons"], gate08_present["decision"]))
++
++    # 09 wholesale local replay of audit log + .head detected against simulated remote anchor
++    log_path = audit_path
++    cur_log = open(log_path, "rb").read()
++    cur_head = open(log_path + ".head", "rb").read()
++    try:
++        with open(log_path, "wb") as f:
++            f.write(initial_audit_bytes)
++        with open(log_path + ".head", "wb") as f:
++            f.write(initial_head_bytes)
++        # local chain is internally valid after rollback; remote head must expose the replay
++        local_valid_after_replay = gov.AuditLog(log_path).verify_report()
++        gate09_replay = release_gate(login_alice, audit_path)
++    finally:
++        with open(log_path, "wb") as f:
++            f.write(cur_log)
++        with open(log_path + ".head", "wb") as f:
++            f.write(cur_head)
++    gate09_restored = release_gate(login_alice, audit_path)
++    check("09", "audit_log_wholesale_replay_detected",
++          local_valid_after_replay.get("valid") is True
++          and gate09_replay["decision"] == "DENY"
++          and any("remote_anchor_check_failed" in r for r in gate09_replay["reasons"])
++          and gate09_restored["decision"] == "ALLOW",
++          "local_chain_after_rollback_valid=%s replay_gate=%s reasons=%s restored_gate=%s head_seq=%s"
++          % (local_valid_after_replay.get("valid"), gate09_replay["decision"],
++             gate09_replay["reasons"], gate09_restored["decision"],
++             local_valid_after_replay.get("head_seq")))
++
++    # 10 old authorization cannot apply to new file
++    h10_before = sha256_file(apk_path)
++    try:
++        with open(apk_path, "wb") as f:
++            f.write(original_apk + b"NEW-FILE-CONTENT-MUST-NOT-INHERIT-OLD-AUTH")
++        new_sha = sha256_file(apk_path)
++        rejected10, msg10 = False, ""
++        try:
++            gov.validate_rules_authorized(gov.load_json(rules_path), gov.load_manifest(manifest_path),
++                                          candidate_id, field, pub_path, verify_file=True,
++                                          authorization_path=initial_rules["authorization_path"],
++                                          trust_policy_path=policy_path)
++        except Exception as e:
++            rejected10, msg10 = True, "%s: %s" % (type(e).__name__, str(e)[:200])
++        gate10 = release_gate(login_alice, audit_path)
++    finally:
++        with open(apk_path, "wb") as f:
++            f.write(original_apk)
++    h10_restored = sha256_file(apk_path)
++    check("10", "old_authorization_does_not_apply_to_new_file",
++          new_sha != h10_before and new_sha != payload["apk_sha256"] and rejected10
++          and gate10["decision"] == "DENY" and h10_restored == h10_before,
++          "old_sha=%s new_sha=%s rejected=%s gate=%s restored_hash_matches=%s msg=%s"
++          % (h10_before[:16], new_sha[:16], rejected10, gate10["decision"],
++             h10_restored == h10_before, msg10))
++
++    # 11 unexpected ACL broadening detected (simulated mode/ACL descriptor drift)
++    f11 = os.path.join(field, "injector", "proxy_server.py")
++    baseline_acl = acl_descriptor(f11)
++    os.chmod(f11, 0o666)
++    broadened_acl = acl_descriptor(f11)
++    acl_drift = (baseline_acl["mode"] != broadened_acl["mode"]
++                 or baseline_acl["world_writable"] != broadened_acl["world_writable"]
++                 or baseline_acl["sha256"] != broadened_acl["sha256"])
++    gate11 = release_gate(login_alice, audit_path, acl_ok=not acl_drift)
++    os.chmod(f11, 0o644)
++    restored_acl = acl_descriptor(f11)
++    check("11", "unexpected_acl_broadening_detected",
++          acl_drift and baseline_acl["world_writable"] is False and broadened_acl["world_writable"] is True
++          and gate11["decision"] == "DENY" and restored_acl["mode"] == baseline_acl["mode"],
++          "baseline=%s broadened=%s drift=%s gate=%s reasons=%s"
++          % (baseline_acl["mode"], broadened_acl["mode"], acl_drift,
++             gate11["decision"], gate11["reasons"]))
++
++    # 12 UNKNOWN subject cannot automatically get release permission
++    login_unknown = simulated_ssh_login("fp_unknown")
++    gate12 = release_gate(login_unknown, audit_path)
++    check("12", "unknown_subject_cannot_get_release_permission",
++          login_unknown["identity_status"] == "UNKNOWN"
++          and login_unknown["subject"].startswith("UNKNOWN")
++          and gate12["decision"] == "DENY"
++          and "identity_not_unique_or_UNKNOWN" in gate12["reasons"],
++          "identity_status=%s subject=%s gate=%s reasons=%s"
++          % (login_unknown["identity_status"], login_unknown["subject"],
++             gate12["decision"], gate12["reasons"]))
++
++    identity_verify = gov.AuditLog(identity_audit_path).verify_report()
++    stop_mock_service(proc)
++    svc_out.close()
++    svc_err.close()
++    passed = sum(1 for r in results if r["status"] == "PASS")
++    failed = sum(1 for r in results if r["status"] == "FAIL")
++    report = {
++        "schema_version": 1, "stage": "RC1-REMEDIATION-009",
++        "scope": "SIMULATED_LINUX_ISOLATED_DIRECTORY_ONLY_NOT_WINDOWS_FIELD",
++        "started_at_utc": started, "finished_at_utc": now_utc(),
++        "work_dir": wd, "release_pipeline": rp, "host_uname": " ".join(os.uname()),
++        "field_touched": False, "real_ssh_or_tailscale_used": False,
++        "identity_model": "SIMULATED registry fp_alice/fp_bob/fp_shared/fp_unknown; no real SSH keys",
++        "checks": results,
++        "summary": {"total": len(results), "pass": passed, "fail": failed, "unknown": 0},
++        "identity_audit_verify": identity_verify,
++        "actions": actions,
++        "boundary": "Isolated Linux VM simulation only. No Windows field/task/ACL/SSH/Tailscale or production "
++                    "WORM/HSM was accessed or changed. PASS here is SIMULATED, not a real field or production verification.",
++    }
++    report_path = os.path.join(wd, "validation_report_009.json")
++    write_json(report_path, report)
++    print("=== SUMMARY total=%d pass=%d fail=%d ===" % (len(results), passed, failed))
++    print("report=" + report_path)
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    try:
++        sys.exit(main())
++    finally:
++        pass
+\ No newline at end of file

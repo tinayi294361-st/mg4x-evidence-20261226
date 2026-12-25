@@ -1,0 +1,197 @@
+=== expected files existence/size ===
+P0_REVIEW_04_CODE_DIFFS.zip: exists=True size=82073 sha256=1943ff5fd04f850a7ce7cc8bdfb15f4d438650c71701f8c0d88844d4006350a1
+P0_REVIEW_04_TEST_OUTPUTS.zip: exists=True size=81392 sha256=6a8a3943bce18d773f3c01c7c2946c27ee4684459bcdcb7ae5c7e4ddb24a1bda
+SHA256SUMS.txt: exists=True size=9356 sha256=3da5126520520bcf27ee651b741a22cd45c9cbb7d85df4187c50432d44f92f1d
+OPEN_APP_GATE_FINAL_TESTS.md: exists=True size=10380 sha256=b9e28f7484027c4f956d6ca2695144767e02c5e373f00d0d573fe80ed7813bbf
+CI_VERSION_FINAL_TESTS.md: exists=True size=5180 sha256=b6dac6af0839ec83e3ac5709414976ef089027d0a406de8daa198e7a4a3dea45
+P0_INTEGRATED_BUILD_VALIDATION.md: exists=True size=13364 sha256=d4a7c2ca7d456188ae54c84f528a244c56e868f7925fbcf1468215603a58ecee
+V2_SIGNING_DETAILS_E2E_PLAN.md: exists=True size=14736 sha256=4e4f9331151f1e5444843e2e6480dd4791a24950df0faac66565293be98b8abc
+PR3_SIGNING_CLEANUP_PLAN.md: exists=True size=6793 sha256=9342d0dea4553da9dea2209a1ca99b86695d30da76fb49fbf3c67b9f41f8cafa
+
+=== all files in P0-REVIEW-04 (relative,size) ===
+CI_VERSION_FINAL_TESTS.md	5180
+GITHUB_ACTIONS_RUNNER_EVIDENCE_V3.md	5231
+OPEN_APP_GATE_FINAL_TESTS.md	10380
+P0_INTEGRATED_BUILD_VALIDATION.md	13364
+P0_REVIEW_04_CODE_DIFFS.zip	82073
+P0_REVIEW_04_FINAL_REPORT.md	12180
+P0_REVIEW_04_TEST_OUTPUTS.zip	81392
+PR3_SIGNING_CLEANUP_PLAN.md	6793
+SHA256SUMS.txt	9356
+V2_SIGNING_DETAILS_E2E_PLAN.md	14736
+diffs/01_A_OPENAPP_GATE.patch	62509
+diffs/02_C_SIGNING_CLEANUP.patch	7955
+diffs/03_B_CI_VERSION.patch	25586
+diffs/04_REVIEW04_SHORTCUT_TESTS.patch	2827
+diffs/P0_REVIEW_04_FULL_INTEGRATED.diff	97050
+evidence/changed_files.txt	1149
+evidence/debug_apk_certs.txt	307
+evidence/debug_apk_sha256.txt	108
+evidence/diff_sha256.txt	775
+evidence/github_remote_evidence_v3.json	2500
+evidence/junit-full/TEST-com.mg4x.appbridge.bridge.BridgeProtocolTest.xml	598
+evidence/junit-full/TEST-com.mg4x.appbridge.capability.AppCapabilityRepositoryTest.xml	1255
+evidence/junit-full/TEST-com.mg4x.appbridge.compat.CompatRulesTest.xml	1666
+evidence/junit-full/TEST-com.mg4x.appbridge.data.DiagnosticsStoreTest.xml	1595
+evidence/junit-full/TEST-com.mg4x.appbridge.data.PackageNamesTest.xml	708
+evidence/junit-full/TEST-com.mg4x.appbridge.data.VehicleCycleBoundaryTest.xml	1286
+evidence/junit-full/TEST-com.mg4x.appbridge.guard.SystemGuardEvaluatorTest.xml	2534
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.CallerPolicyTest.xml	1204
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.CallerVerifierTest.xml	989
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.LaunchCoordinatorTest.xml	928
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.LaunchStateMachineTest.xml	2659
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.OpenAppArchitectureTest.xml	1431
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	1307
+evidence/junit-full/TEST-com.mg4x.appbridge.launch.OpenAppGateTest.xml	1824
+evidence/junit-full/TEST-com.mg4x.appbridge.security.LaunchRequestDeduplicatorTest.xml	1521
+evidence/junit-full/TEST-com.mg4x.appbridge.security.SecureBridgeRequestGateTest.xml	1355
+evidence/junit-full/TEST-com.mg4x.appbridge.task.TaskEngineTest.xml	3079
+evidence/junit-full/TEST-com.mg4x.appbridge.task.TaskRepositoryTest.xml	1159
+evidence/junit-full/TEST-com.mg4x.appbridge.task.TaskValidatorTest.xml	949
+evidence/junit-targeted-01/TEST-com.mg4x.appbridge.launch.LaunchCoordinatorTest.xml	928
+evidence/junit-targeted-01/TEST-com.mg4x.appbridge.launch.OpenAppGateTest.xml	1824
+evidence/junit-targeted-02/TEST-com.mg4x.appbridge.launch.OpenAppArchitectureTest.xml	1433
+evidence/junit-targeted-02/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	1307
+evidence/junit-targeted-03/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	518
+evidence/junit-targeted-03/TEST-com.mg4x.appbridge.security.SecureBridgeRequestGateTest.xml	1357
+evidence/junit-targeted-03/TEST-com.mg4x.appbridge.task.TaskEngineTest.xml	3081
+evidence/junit-targeted-03/TEST-com.mg4x.appbridge.task.TaskValidatorTest.xml	947
+evidence/junit-targeted-04/TEST-com.mg4x.appbridge.launch.CallerPolicyTest.xml	1204
+evidence/junit-targeted-04/TEST-com.mg4x.appbridge.launch.CallerVerifierTest.xml	989
+evidence/junit-targeted-04/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	533
+evidence/junit-targeted-04/TEST-com.mg4x.appbridge.security.SecureBridgeRequestGateTest.xml	1356
+evidence/logs/build_06_debug.log	2303
+evidence/logs/build_07_release_no_creds.log	7156
+evidence/logs/ci_version_check.log	337
+evidence/logs/ci_version_node_tests.log	2702
+evidence/logs/ci_version_read_version.log	76
+evidence/logs/conflict_B_apply_check.out	247
+evidence/logs/conflict_C_apply_check.out	414
+evidence/logs/env_node.txt	9
+evidence/logs/gradle_full_unit_tests.log	6766
+evidence/logs/integrated_diff_stat.txt	1461
+evidence/logs/integration_shas.txt	290
+evidence/logs/runner_attempt_cli_v3.txt	300
+evidence/logs/runner_check_runs_v3_raw.txt	1256
+evidence/logs/scan_08_key_material_paths.log	1117
+evidence/logs/scan_09_workflow_permissions.log	3445
+evidence/logs/scan_10_production_call_paths.log	14007
+evidence/logs/test_01_openapp_gate.log	2224
+evidence/logs/test_02_entries_shortcuts.log	2231
+evidence/logs/test_03_check_app_readonly.log	2391
+evidence/logs/test_04_v2_signing_verification.log	2413
+evidence/logs/verify_project.log	12464
+evidence/patches/CI_VERSION_VALIDATION_V2.diff	28390
+evidence/patches/PR2_OPEN_APP_GATE.diff	62509
+evidence/patches/PR3_SIGNING_REMEDIATION_V2.diff	25009
+evidence/patches/patch_sha256.txt	502
+evidence/release_apk_absence.txt	0
+evidence/test-results-summary.json	3034
+total_files=78
+
+=== zip integrity/list ===
+P0_REVIEW_04_CODE_DIFFS.zip: testzip=None entries=16 unique_entries=16 duplicate_entries=0
+  entries:
+    diffs/	0
+    diffs/01_A_OPENAPP_GATE.patch	62509
+    diffs/02_C_SIGNING_CLEANUP.patch	7955
+    diffs/03_B_CI_VERSION.patch	25586
+    diffs/04_REVIEW04_SHORTCUT_TESTS.patch	2827
+    diffs/P0_REVIEW_04_FULL_INTEGRATED.diff	97050
+    evidence/patches/	0
+    evidence/patches/CI_VERSION_VALIDATION_V2.diff	28390
+    evidence/patches/PR2_OPEN_APP_GATE.diff	62509
+    evidence/patches/PR3_SIGNING_REMEDIATION_V2.diff	25009
+    evidence/patches/patch_sha256.txt	502
+    evidence/changed_files.txt	1149
+    evidence/logs/integration_shas.txt	290
+    evidence/logs/integrated_diff_stat.txt	1461
+    evidence/logs/conflict_C_apply_check.out	414
+    evidence/logs/conflict_B_apply_check.out	247
+  crc_read_failures=[]
+P0_REVIEW_04_TEST_OUTPUTS.zip: testzip=None entries=71 unique_entries=71 duplicate_entries=0
+  entries:
+    evidence/	0
+    evidence/changed_files.txt	1149
+    evidence/debug_apk_certs.txt	307
+    evidence/debug_apk_sha256.txt	108
+    evidence/diff_sha256.txt	775
+    evidence/github_remote_evidence_v3.json	2500
+    evidence/junit-full/	0
+    evidence/junit-full/TEST-com.mg4x.appbridge.bridge.BridgeProtocolTest.xml	598
+    evidence/junit-full/TEST-com.mg4x.appbridge.capability.AppCapabilityRepositoryTest.xml	1255
+    evidence/junit-full/TEST-com.mg4x.appbridge.compat.CompatRulesTest.xml	1666
+    evidence/junit-full/TEST-com.mg4x.appbridge.data.DiagnosticsStoreTest.xml	1595
+    evidence/junit-full/TEST-com.mg4x.appbridge.data.PackageNamesTest.xml	708
+    evidence/junit-full/TEST-com.mg4x.appbridge.data.VehicleCycleBoundaryTest.xml	1286
+    evidence/junit-full/TEST-com.mg4x.appbridge.guard.SystemGuardEvaluatorTest.xml	2534
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.CallerPolicyTest.xml	1204
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.CallerVerifierTest.xml	989
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.LaunchCoordinatorTest.xml	928
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.LaunchStateMachineTest.xml	2659
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.OpenAppArchitectureTest.xml	1431
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	1307
+    evidence/junit-full/TEST-com.mg4x.appbridge.launch.OpenAppGateTest.xml	1824
+    evidence/junit-full/TEST-com.mg4x.appbridge.security.LaunchRequestDeduplicatorTest.xml	1521
+    evidence/junit-full/TEST-com.mg4x.appbridge.security.SecureBridgeRequestGateTest.xml	1355
+    evidence/junit-full/TEST-com.mg4x.appbridge.task.TaskEngineTest.xml	3079
+    evidence/junit-full/TEST-com.mg4x.appbridge.task.TaskRepositoryTest.xml	1159
+    evidence/junit-full/TEST-com.mg4x.appbridge.task.TaskValidatorTest.xml	949
+    evidence/junit-targeted-01/	0
+    evidence/junit-targeted-01/TEST-com.mg4x.appbridge.launch.LaunchCoordinatorTest.xml	928
+    evidence/junit-targeted-01/TEST-com.mg4x.appbridge.launch.OpenAppGateTest.xml	1824
+    evidence/junit-targeted-02/	0
+    evidence/junit-targeted-02/TEST-com.mg4x.appbridge.launch.OpenAppArchitectureTest.xml	1433
+    evidence/junit-targeted-02/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	1307
+    evidence/junit-targeted-03/	0
+    evidence/junit-targeted-03/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	518
+    evidence/junit-targeted-03/TEST-com.mg4x.appbridge.security.SecureBridgeRequestGateTest.xml	1357
+    evidence/junit-targeted-03/TEST-com.mg4x.appbridge.task.TaskEngineTest.xml	3081
+    evidence/junit-targeted-03/TEST-com.mg4x.appbridge.task.TaskValidatorTest.xml	947
+    evidence/junit-targeted-04/	0
+    evidence/junit-targeted-04/TEST-com.mg4x.appbridge.launch.CallerPolicyTest.xml	1204
+    evidence/junit-targeted-04/TEST-com.mg4x.appbridge.launch.CallerVerifierTest.xml	989
+    evidence/junit-targeted-04/TEST-com.mg4x.appbridge.launch.OpenAppEntryGateTest.xml	533
+    evidence/junit-targeted-04/TEST-com.mg4x.appbridge.security.SecureBridgeRequestGateTest.xml	1356
+    evidence/logs/	0
+    evidence/logs/build_06_debug.log	2303
+    evidence/logs/build_07_release_no_creds.log	7156
+    evidence/logs/ci_version_check.log	337
+    evidence/logs/ci_version_node_tests.log	2702
+    evidence/logs/ci_version_read_version.log	76
+    evidence/logs/conflict_B_apply_check.out	247
+    evidence/logs/conflict_C_apply_check.out	414
+    evidence/logs/env_node.txt	9
+    evidence/logs/gradle_full_unit_tests.log	6766
+    evidence/logs/integrated_diff_stat.txt	1461
+    evidence/logs/integration_shas.txt	290
+    evidence/logs/runner_attempt_cli_v3.txt	300
+    evidence/logs/runner_check_runs_v3_raw.txt	1256
+    evidence/logs/scan_08_key_material_paths.log	1117
+    evidence/logs/scan_09_workflow_permissions.log	3445
+    evidence/logs/scan_10_production_call_paths.log	14007
+    evidence/logs/test_01_openapp_gate.log	2224
+    evidence/logs/test_02_entries_shortcuts.log	2231
+    evidence/logs/test_03_check_app_readonly.log	2391
+    evidence/logs/test_04_v2_signing_verification.log	2413
+    evidence/logs/verify_project.log	12464
+    evidence/patches/	0
+    evidence/patches/CI_VERSION_VALIDATION_V2.diff	28390
+    evidence/patches/PR2_OPEN_APP_GATE.diff	62509
+    evidence/patches/PR3_SIGNING_REMEDIATION_V2.diff	25009
+    evidence/patches/patch_sha256.txt	502
+    evidence/release_apk_absence.txt	0
+    evidence/test-results-summary.json	3034
+  crc_read_failures=[]
+
+=== SHA256SUMS verification ===
+lines=77 parsed_entries=77 bad_format=[] duplicate_paths=[] missing_paths=[] mismatches=[]
+disk_files_minus_manifest= []
+manifest_minus_disk_files= []
+all_manifest_entries_ok= True
+
+=== report SHA consistency with target review-04/integrated ===
+P0_INTEGRATED_BUILD_VALIDATION.md: contains_target=True hit_lines=['| 4 | REVIEW-04 测试补充 | 新增 2 个快捷方式入口回归测试（仅测试代码） | — | — | `25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9` |', '- **最终整合树 SHA（含 REVIEW-04 测试补充）**：`25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9`']
+P0_REVIEW_04_FINAL_REPORT.md: contains_target=True hit_lines=['| **实际执行（本轮）** | 创建新临时树 `p0_review_04/integrated`（本地基准提交 `40393b6…`，最终 `25f47b3…`）；按顺序整合 A→C→B 并解决冲突；新增 2 个快捷方式测试；执行 10 项同树验证与全量单测；执行 Debug 构建与 Release 无凭据 fail-closed；执行只读 GitHub MCP 元数据查询；归档原始输出与 SHA256。 |', '- 提交链：`40393b6`（基准）→ `672ade9`（A）→ `ced2479`（C 清理）→ `7b29afe`（B）→ `25f47b3`（REVIEW-04 快捷方式测试）。', '- **最终整合 SHA**：`25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9`', '- 额外生产修改：**无**。额外修改仅为测试代码 2 个快捷方式回归用例（单列提交 `25f47b3`）。', '- 按提交回退：`git checkout 40393b68707ea4fcfa5130eb220071de0113086c` 回到基准；或按逆序 `git revert 25f47b3`（仅测试）→ `git revert 7b29afe`（B）→ `git revert ced2479`（C）→ `git revert 672ade9`（A）。回退代码不会恢复任何 P12/密钥材料（整合树从未包含 P12）。']
+OPEN_APP_GATE_FINAL_TESTS.md: contains_target=True hit_lines=['- 测试树：`p0_review_04/integrated`，最终整合 SHA `25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9`', '- 本轮新增测试提交：`25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9`（仅修改测试文件，未改生产代码）。']
+CI_VERSION_FINAL_TESTS.md: contains_target=True hit_lines=['- 测试树：`p0_review_04/integrated`，最终整合 SHA `25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9`']

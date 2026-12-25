@@ -1,0 +1,75 @@
+{
+  "schema_version": 2,
+  "generated_utc": "2026-12-26",
+  "rc1": {
+    "tag": "v2.0.0-rc1",
+    "commit": "c591455aeb0f6362a4360c93101017e9e83bb735",
+    "apk_sha256": "bf2c7fe9db3b6d8e4a67f8967f8c59612029534a8b51b3f9b625b1692dd4f1e6"
+  },
+  "tips_009": {
+    "005": {
+      "ref": "feature/rc1-remediation-005",
+      "commit": "d2d496c62e7e53bcc60aa769e40d3b454fa8e366"
+    },
+    "006": {
+      "ref": "feature/rc1-remediation-006",
+      "commit": "d834abc3911d11b6b1ef07b07285720f7cc302ba"
+    },
+    "007": {
+      "ref": "feature/rc1-remediation-007",
+      "commit": "86073c09401e4bbe814446228aab24a7a438d6fa"
+    },
+    "008": {
+      "ref": "feature/rc1-remediation-008",
+      "commit": "2912dd9859d7df395e2cdb593101e3c922fc46c5"
+    },
+    "009": {
+      "ref": "feature/rc1-remediation-009",
+      "commit": "8bf1158940279ab49d2ab1c9afd22c3c95bbeeae"
+    }
+  },
+  "evidence_packages": {
+    "007_zip": {
+      "path": "/home/user/Doubao/chats/38461947471314178/RC1_REMEDIATION_007_Evidence.zip",
+      "sha256": "4071e38079c12ebc1d8a91418c6c0ddec073be3a897f16661643eb98b339c260"
+    },
+    "008_zip": {
+      "path": "/home/user/Doubao/chats/38461947471314178/RC1_REMEDIATION_008_Evidence.zip",
+      "sha256": "2723ebb03ea4bdf07ae39f6da04ee25e3cb85df2ae2440f929cd7a3fe4ee2c23"
+    },
+    "009_windows_zip": {
+      "path": "/home/user/Doubao/chats/38461947471314178/RC1_REMEDIATION_009/evidence/windows_readonly/MG4X-009-windows-readonly-evidence.zip",
+      "sha256": "d06d4879744dcdfa3ced5a217d3f73f1a7de364c286801bca8e040cfe382b49b"
+    },
+    "009_zip": {
+      "path": "/home/user/Doubao/chats/38461947471314178/RC1_REMEDIATION_009_Evidence.zip",
+      "sha256": "cd93de0bc560a1b6234b32b2fa841a5bf090b17a333493ffcba6d87965578e46"
+    }
+  },
+  "review_status": "BLOCKED / NOT_SIGNED",
+  "tips_010": {
+    "010_governance_branch": {
+      "ref": "feature/rc1-remediation-010",
+      "commit": "8bf1158940279ab49d2ab1c9afd22c3c95bbeeae"
+    },
+    "010_code_residuals_branch": {
+      "ref": "feature/rc1-remediation-010-code-residuals",
+      "commit": "bb222b80bbc76429efd1296d6597e374cfde423f"
+    },
+    "010_code_commits": [
+      "53997a03110b49750552289ce502899e8e980ac2",
+      "bb222b80bbc76429efd1296d6597e374cfde423f"
+    ]
+  },
+  "rc1_vs_009_code_package": {
+    "path": "/home/user/Doubao/chats/38461947471314178/MG4X_RC1_vs_009_code",
+    "diff_RC1_to_009_patch_sha256": "46edff2a8092fa718217d2c7898da02772ad405e24e79a8af0fb9b817e005c23",
+    "bundle_sha256": "fcc2cc92cee150c8de92fde0913be6dcdf25a12cb9b2a15940353d4368bf6fff",
+    "sha256sums_txt_sha256": "a0ad7f5e02e1afbef2c38f17fa457de422e6b9ff27523200481988e44543e54b"
+  },
+  "010_code_patch": {
+    "path": "/home/user/Doubao/chats/38461947471314178/RC1_REMEDIATION_010/patches/010_code_residuals.patch",
+    "sha256": "e2846d853a9b672b011b39b092311da05d069a4027b986e4e73a2ea9ed102c85"
+  },
+  "010_evidence_zip_sha256_file": "RC1_REMEDIATION_010_Evidence.zip.sha256"
+}

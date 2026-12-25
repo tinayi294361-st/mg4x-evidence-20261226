@@ -1,0 +1,333 @@
+=== LaunchEngine references ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/data/KnownTargets.kt:42:            val launchCheck = LaunchEngine(context).inspect(pkg)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/data/LaunchEngine.kt:61:class LaunchEngine(private val context: Context) {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:9:import com.mg4x.appbridge.data.LaunchEngine
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:66:        val check = LaunchEngine(appContext).inspect(targetPackage)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:70:        val engineOutcome = LaunchEngine(appContext).launch(targetPackage, source)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt:4:import com.mg4x.appbridge.data.LaunchEngine
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt:25:                val check = LaunchEngine(appContext).inspect(target)
+
+=== .launch( / .inspect( ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/data/KnownTargets.kt:42:            val launchCheck = LaunchEngine(context).inspect(pkg)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:66:        val check = LaunchEngine(appContext).inspect(targetPackage)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:70:        val engineOutcome = LaunchEngine(appContext).launch(targetPackage, source)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/security/SecureBridgeRequestGate.kt:51:        // may fall through to LaunchCoordinator.launch().
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt:25:                val check = LaunchEngine(appContext).inspect(target)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt:108:            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+
+=== LaunchCoordinator.kt ===
+     1	package com.mg4x.appbridge.launch
+     2	
+     3	import android.app.ActivityManager
+     4	import android.content.Context
+     5	import android.os.Handler
+     6	import android.os.Looper
+     7	import android.os.Process
+     8	import android.os.SystemClock
+     9	import com.mg4x.appbridge.data.LaunchEngine
+    10	import com.mg4x.appbridge.data.LaunchLogStore
+    11	import com.mg4x.appbridge.data.LaunchOutcome
+    12	import com.mg4x.appbridge.data.LaunchReason
+    13	
+    14	/**
+    15	 * 启动协调器（V1.2.1）：
+    16	 * - 首次检查 firstCheckMs（默认 900ms）与总超时 totalTimeoutMs（默认 2500ms）分离。
+    17	 * - 探针结果：VISIBLE -> FOREGROUND_CONFIRMED；UNAVAILABLE -> OBSERVATION_UNAVAILABLE -> PARTIAL_SUCCESS；
+    18	 *   NOT_VISIBLE -> 到总超时才 TIMEOUT（不重试、不重复 startActivity）。
+    19	 * - 所有探针回调都校验 requestId；取消后旧回调不再写终态。
+    20	 * - accepted=true 且 state=START_REQUESTED 只表示请求已提交，不代表前台确认。
+    21	 */
+    22	object LaunchCoordinator {
+    23	
+    24	    data class Outcome(
+    25	        val requestId: String,
+    26	        val accepted: Boolean,
+    27	        val state: String,
+    28	        val reason: String,
+    29	        val detail: String
+    30	    )
+    31	
+    32	    private enum class Probe { VISIBLE, NOT_VISIBLE, UNAVAILABLE }
+    33	
+    34	    private val machine = LaunchStateMachine()
+    35	    private val handler = Handler(Looper.getMainLooper())
+    36	
+    37	    /**
+    38	     * Privileged dispatcher. Only [OpenAppGate] may call this method after
+    39	     * caller authentication and trusted Vehicle Context validation.
+    40	     */
+    41	    @Synchronized
+    42	    internal fun performApprovedLaunch(
+    43	        context: Context,
+    44	        targetPackage: String,
+    45	        source: String,
+    46	        action: String,
+    47	        callingPackage: String?,
+    48	        requestId: String? = null,
+    49	        onFinal: ((Outcome) -> Unit)? = null
+    50	    ): Outcome {
+    51	        val appContext = context.applicationContext
+    52	        val id = requestId?.trim()?.takeIf { it.isNotEmpty() } ?: machine.nextRequestId()
+    53	        val now = SystemClock.elapsedRealtime()
+    54	        var snap = machine.begin(LaunchRequest(id, targetPackage.trim(), source, action), now)
+    55	
+    56	        if (snap.state == LaunchState.FAILED) return finish(appContext, snap)
+    57	
+    58	        val identity = CallerVerifier(appContext).identify(callingPackage)
+    59	        snap = machine.callerValidated(
+    60	            id, identity.verified,
+    61	            if (identity.verified) "CALLER_VALIDATED" else "UNAUTHORIZED",
+    62	            "${identity.kind}: ${identity.detail}", now
+    63	        )
+    64	        if (snap.state == LaunchState.FAILED) return finish(appContext, snap)
+    65	
+    66	        val check = LaunchEngine(appContext).inspect(targetPackage)
+    67	        snap = machine.targetResolved(id, check.reason == LaunchReason.OK, check.reason.code, check.detail, now)
+    68	        if (snap.state == LaunchState.FAILED) return finish(appContext, snap)
+    69	
+    70	        val engineOutcome = LaunchEngine(appContext).launch(targetPackage, source)
+    71	        if (engineOutcome is LaunchOutcome.Failure) {
+    72	            snap = machine.startFailed(id, engineOutcome.reason.code, engineOutcome.detail, now)
+    73	            return finish(appContext, snap)
+    74	        }
+    75	
+    76	        snap = machine.startRequested(id, now)
+    77	        val accepted = Outcome(id, true, snap.state.name, snap.reason, snap.detail)
+    78	        scheduleCheck(appContext, id, targetPackage, machine.firstCheckAfterMs(), false, onFinal)
+    79	        return accepted
+    80	    }
+    81	
+    82	    @Synchronized
+    83	    fun cancel(context: Context, requestId: String): Outcome? {
+    84	        val appContext = context.applicationContext
+    85	        val snap = machine.cancel(requestId, SystemClock.elapsedRealtime())
+    86	        if (snap.requestId != requestId) return null
+    87	        return finish(appContext, snap)
+    88	    }
+    89	
+    90	    private fun scheduleCheck(
+    91	        context: Context,
+    92	        requestId: String,
+    93	        targetPackage: String,
+    94	        delayMs: Long,
+    95	        isFinalWindow: Boolean,
+    96	        onFinal: ((Outcome) -> Unit)?
+    97	    ) {
+    98	        handler.postDelayed({
+    99	            val probe = probe(context, targetPackage)
+   100	            val now = SystemClock.elapsedRealtime()
+   101	            val snap: LaunchSnapshot = when (probe) {
+   102	                Probe.VISIBLE -> machine.foregroundConfirmed(requestId, now)
+   103	                Probe.UNAVAILABLE -> {
+   104	                    machine.observationUnavailable(requestId, now)
+   105	                    machine.partialSuccess(requestId, now)
+   106	                }
+   107	                Probe.NOT_VISIBLE -> {
+   108	                    if (!isFinalWindow) {
+   109	                        val remaining = (machine.totalTimeoutMs() - machine.firstCheckAfterMs()).coerceAtLeast(1L)
+   110	                        scheduleCheck(context, requestId, targetPackage, remaining, true, onFinal)
+   111	                        return@postDelayed
+   112	                    }
+   113	                    machine.tick(requestId, now)
+   114	                }
+   115	            }
+   116	            val current = machine.snapshot()
+   117	            if (current != null && current.requestId == requestId && machine.isTerminal(current.state)) {
+   118	                val outcome = finish(context, current)
+   119	                onFinal?.invoke(outcome)
+   120	            }
+   121	        }, delayMs)
+   122	    }
+   123	
+   124	    private fun finish(context: Context, snap: LaunchSnapshot): Outcome {
+   125	        val accepted = snap.state != LaunchState.FAILED && snap.state != LaunchState.TIMEOUT && snap.state != LaunchState.CANCELLED
+   126	        val outcome = Outcome(snap.requestId, accepted, snap.state.name, snap.reason, snap.detail)
+   127	        LaunchLogStore(context).recordState(
+   128	            requestId = snap.requestId,
+   129	            packageName = snap.targetPackage,
+   130	            source = snap.source,
+   131	            state = snap.state.name,
+   132	            reason = snap.reason,
+   133	            detail = snap.detail
+   134	        )
+   135	        return outcome
+
+=== InternalUiOpenApp.kt ===
+     1	package com.mg4x.appbridge.launch
+     2	
+     3	import android.content.Context
+     4	
+     5	/**
+     6	 * Internal UI user action entry point. It is authenticated as the app's own
+     7	 * package (never as an unauthenticated caller) and still passes the exact same
+     8	 * OpenAppGate and Vehicle Context policy as external callers.
+     9	 */
+    10	object InternalUiOpenApp {
+    11	    fun request(context: Context, targetPackage: String, source: String): LaunchCoordinator.Outcome {
+    12	        val appContext = context.applicationContext
+    13	        return OpenAppGateRuntime.get(appContext).request(
+    14	            targetPackage = targetPackage,
+    15	            source = source,
+    16	            callingPackage = appContext.packageName
+    17	        ).outcome
+    18	    }
+    19	}
+
+=== BridgeLaunchActivity.kt ===
+     1	package com.mg4x.appbridge.bridge
+     2	
+     3	import android.app.Activity
+     4	import android.content.Intent
+     5	import android.os.Bundle
+     6	import android.widget.Toast
+     7	import androidx.appcompat.app.AppCompatActivity
+     8	import com.mg4x.appbridge.launch.OpenAppGateRuntime
+     9	
+    10	/**
+    11	 * 对外统一入口（V1）：com.mg4x.appbridge.action.LAUNCH。
+    12	 *
+    13	 * V1.2.1 加固：字段（pkg/source -> result/reason/detail）保持不变，但启动前必须通过调用方校验
+    14	 * 与统一 OPEN_APP 安全门禁（OpenAppGate）。车辆安全上下文缺失时返回 BLOCKED。
+    15	 */
+    16	class BridgeLaunchActivity : AppCompatActivity() {
+    17	
+    18	    override fun onCreate(savedInstanceState: Bundle?) {
+    19	        super.onCreate(savedInstanceState)
+    20	
+    21	        val pkg = intent?.getStringExtra(BridgeProtocol.EXTRA_PACKAGE).orEmpty().trim()
+    22	        val source = BridgeProtocol.sanitizeSource(intent?.getStringExtra(BridgeProtocol.EXTRA_SOURCE))
+    23	        val caller = callingActivity?.packageName ?: callingPackage
+    24	
+    25	        val outcome = OpenAppGateRuntime.get(applicationContext).request(
+    26	            targetPackage = pkg,
+    27	            source = source,
+    28	            callingPackage = caller
+    29	        ).outcome
+    30	
+    31	        val data = Intent().apply {
+    32	            putExtra(BridgeProtocol.EXTRA_RESULT, outcome.accepted)
+    33	            putExtra(BridgeProtocol.EXTRA_REASON, outcome.reason)
+    34	            putExtra(BridgeProtocol.EXTRA_DETAIL, outcome.detail)
+    35	            putExtra(BridgeProtocol.EXTRA_STATE, outcome.state)
+    36	        }
+    37	        setResult(if (outcome.accepted) Activity.RESULT_OK else Activity.RESULT_CANCELED, data)
+    38	
+    39	        val message = if (outcome.accepted) "启动请求已受理（${outcome.state}）" else "启动被拒绝：${outcome.reason}"
+    40	        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    41	        finish()
+    42	    }
+    43	}
+
+=== SecureBridgeActivity.kt lines 74-185 ===
+    74	    override fun onCreate(savedInstanceState: Bundle?) {
+    75	        super.onCreate(savedInstanceState)
+    76	
+    77	        val requestId = intent?.getStringExtra(BridgeProtocol.EXTRA_REQUEST_ID)?.trim().orEmpty()
+    78	        val pkg = intent?.getStringExtra(BridgeProtocol.EXTRA_TARGET_PACKAGE).orEmpty().trim()
+    79	        val source = BridgeProtocol.sanitizeSource(intent?.getStringExtra(BridgeProtocol.EXTRA_SOURCE))
+    80	        val action = intent?.getStringExtra(BridgeProtocol.EXTRA_ACTION)?.trim().orEmpty()
+    81	        val caller = callingActivity?.packageName ?: callingPackage
+    82	
+    83	        val request = RequestValidator.Request(
+    84	            protocolVersion = intent?.getIntExtra(BridgeProtocol.EXTRA_PROTOCOL_VERSION, -1) ?: -1,
+    85	            requestId = requestId,
+    86	            action = action,
+    87	            targetPackage = pkg,
+    88	            issuedAt = intent?.getLongExtra(BridgeProtocol.EXTRA_ISSUED_AT, 0L) ?: 0L,
+    89	            expiresAt = intent?.getLongExtra(BridgeProtocol.EXTRA_EXPIRES_AT, 0L) ?: 0L
+    90	        )
+    91	
+    92	        val identity = CallerVerifier(applicationContext).identify(caller)
+    93	        val grant = caller?.let { CapabilityPermissionRegistry(applicationContext).find(it) }
+    94	        val nowMs = System.currentTimeMillis()
+    95	        val admission = SecureBridgeRequestGate.evaluate(
+    96	            request = request,
+    97	            nowMs = nowMs,
+    98	            callerPackage = identity.packageName,
+    99	            callerCertificateSha256 = identity.certificateSha256,
+   100	            callerVerified = identity.verified,
+   101	            grant = grant
+   102	        )
+   103	
+   104	        val outcome = if (!admission.allowed) {
+   105	            rejected(requestId, admission.errorCode, admission.detail)
+   106	        } else {
+   107	            val verifiedCaller = identity.packageName!!
+   108	            val operation = admission.operation!!.wire
+   109	            val payloadHash = payloadHash(operation, pkg, source)
+   110	            val dedup = PersistentDeduplicator.get(applicationContext)
+   111	            val record = dedup.begin(verifiedCaller, requestId, operation, payloadHash, nowMs)
+   112	            when (record.state) {
+   113	                "NEW" -> {
+   114	                    val executed = runCatching {
+   115	                        when (admission.operation) {
+   116	                            Operation.OPEN_APP -> OpenAppGateRuntime.get(applicationContext).request(
+   117	                                targetPackage = pkg,
+   118	                                source = source,
+   119	                                callingPackage = caller,
+   120	                                requestId = requestId
+   121	                            ).outcome
+   122	                            Operation.CHECK_APP -> {
+   123	                                // Route the read-only operation through the durable
+   124	                                // Task Engine. Its Android adapter calls inspect() only;
+   125	                                // it never starts the target application.
+   126	                                val taskId = "v2-" + MessageDigest.getInstance("SHA-256")
+   127	                                    .digest("$verifiedCaller:$requestId".toByteArray(Charsets.UTF_8))
+   128	                                    .joinToString("") { "%02x".format(it) }
+   129	                                val engine = TaskEngineRuntime.get(applicationContext)
+   130	                                val task = Task(
+   131	                                    taskId = taskId,
+   132	                                    source = source,
+   133	                                    createdAt = nowMs,
+   134	                                    updatedAt = nowMs,
+   135	                                    scenario = "V2_CHECK_APP",
+   136	                                    steps = listOf(
+   137	                                        TaskStep(
+   138	                                            stepId = "check-app",
+   139	                                            action = Operation.CHECK_APP.wire,
+   140	                                            targetPackage = pkg,
+   141	                                            timeoutMs = 5_000L
+   142	                                        )
+   143	                                    )
+   144	                                )
+   145	                                val submitted = engine.submit(task)
+   146	                                val finished = if (
+   147	                                    submitted.status == "ACCEPTED" ||
+   148	                                    submitted.status == "DUPLICATE_RETURNED"
+   149	                                ) engine.run(taskId) else submitted.task
+   150	                                val step = finished.steps.firstOrNull()
+   151	                                val checked = finished.taskState == TaskState.SUCCEEDED
+   152	                                LaunchCoordinator.Outcome(
+   153	                                    requestId = requestId,
+   154	                                    accepted = checked,
+   155	                                    state = if (checked) "CHECKED" else finished.taskState.name,
+   156	                                    reason = if (checked) "OK" else {
+   157	                                        finished.errorCode ?: step?.errorCode ?: "CHECK_FAILED"
+   158	                                    },
+   159	                                    detail = step?.result ?: "CHECK_APP 任务未成功完成"
+   160	                                )
+   161	                            }
+   162	                            else -> rejected(
+   163	                                requestId, "ACTION_NOT_IMPLEMENTED",
+   164	                                "当前版本尚未实现该操作，未执行任何外部动作"
+   165	                            )
+   166	                        }
+   167	                    }.getOrElse {
+   168	                        rejected(requestId, "EXECUTION_ERROR", "执行层发生异常；请检查诊断记录")
+   169	                    }
+   170	                    dedup.complete(
+   171	                        verifiedCaller,
+   172	                        requestId,
+   173	                        encodeOutcome(executed),
+   174	                        System.currentTimeMillis()
+   175	                    )
+   176	                    executed
+   177	                }
+   178	                "COMPLETED" -> decodeOutcome(requestId, record.result)
+   179	                    ?: rejected(requestId, "REQUEST_RESULT_UNKNOWN", "缓存结果无法解析；为避免重复执行，本次不重放")
+   180	                "CONFLICT" -> rejected(requestId, "REQUEST_ID_CONFLICT", "同一 requestId 已用于不同请求内容")
+   181	                "UNKNOWN" -> rejected(requestId, "REQUEST_RESULT_UNKNOWN", "上次进程中断，执行结果不明；为避免重复副作用，不自动重放")
+   182	                "PERSISTENCE_FAILED" -> rejected(requestId, "DEDUP_STORAGE_UNAVAILABLE", "无法持久化请求意图；为避免重复执行，本次不启动目标应用")
+   183	                else -> rejected(requestId, "REQUEST_IN_PROGRESS", "相同 requestId 的请求仍在处理中")
+   184	            }
+   185	        }

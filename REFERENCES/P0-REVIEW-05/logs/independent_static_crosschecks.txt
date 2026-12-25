@@ -1,0 +1,35 @@
+=== REVIEW-05 independent read-only checks (no checkout, no writes to repo) ===
+timestamp_utc=2026-12-25T16:52:31Z
+repo_HEAD_branch=feature/mg4x-crash-sentinel-v1
+repo_HEAD_sha=91dbd41118e54dc0c3fb706395622184e315c915
+target_sha=25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9
+
+=== target tree key-material path names (regex) ===
+NONE
+
+=== target branch all-commit history key-material path names (regex) ===
+NONE
+
+=== target tree signing directory tree entry ===
+
+=== target tree .gitignore signing-related lines ===
+     8	keystore.properties
+     9	# Signing material is never committed. Keep local keystores out of Git.
+    10	*.p12
+    11	*.jks
+    12	*.keystore
+    14	signing/
+
+=== workflow files in target tree ===
+.github/workflows/android-ci.yml
+
+=== workflow permission lines ===
+11:    11	permissions:
+12:    12	  contents: read
+
+=== tracked working tree diff vs HEAD (target branch untouched) ===
+diff_quiet_exit=0
+
+=== local branch refs ===
+feature/mg4x-crash-sentinel-v1 91dbd41118e54dc0c3fb706395622184e315c915
+review-04/integrated 25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9

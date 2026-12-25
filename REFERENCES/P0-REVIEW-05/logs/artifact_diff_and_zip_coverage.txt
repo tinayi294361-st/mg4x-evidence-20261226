@@ -1,0 +1,23 @@
+=== diff package vs git diff of target commits ===
+MATCH diffs/01_A_OPENAPP_GATE.patch sha256=d1b6f4cdda0b90b10262ab6a0285f48ac801c8dc0d2ecd39d72c617fdb45571f
+MATCH diffs/02_C_SIGNING_CLEANUP.patch sha256=80e92d9e07973b646eebf57d77e40a549c86c43fbb40dfbb8901a865b7fe9878
+MATCH diffs/03_B_CI_VERSION.patch sha256=c86b5b76e48d4c64c3fae842ce0f407f969141b15f72b5c1a87f902a3278b84b
+MATCH diffs/04_REVIEW04_SHORTCUT_TESTS.patch sha256=6580030d2225ae3ec96cd7b78f15add600bd9961f28c723ffcd9c456fe913527
+MATCH diffs/P0_REVIEW_04_FULL_INTEGRATED.diff sha256=eee9032db348b164220debae86052f1b7824f6239204a58945c19e1ef950e4a2
+
+=== TEST_OUTPUTS.zip vs evidence/ file coverage ===
+zip_files= 63 disk_evidence_files= 63
+disk_not_in_zip= []
+zip_not_on_disk= []
+
+=== CODE_DIFFS.zip vs diffs/ and patches coverage ===
+zip_files= 14 expected_disk_files= 14
+expected_not_in_zip= []
+zip_not_expected= []
+
+=== target branch vs execution worktree object check ===
+repo branch tree: 9e30de4954a51177f4cd56a8d0379404a45958cd
+temp worktree HEAD: 25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9
+temp worktree tree: 9e30de4954a51177f4cd56a8d0379404a45958cd
+temp worktree status: ?? dist/
+?? evidence/

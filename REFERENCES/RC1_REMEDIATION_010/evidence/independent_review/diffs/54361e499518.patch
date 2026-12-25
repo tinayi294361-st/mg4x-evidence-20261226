@@ -1,0 +1,201 @@
+commit 54361e499518f332cf9c2994c4bcadfab746d0aa
+Author:     Doubao Lab <doubao-lab@local>
+AuthorDate: Fri Dec 25 23:23:45 2026 +0800
+Commit:     Doubao Lab <doubao-lab@local>
+CommitDate: Fri Dec 25 23:23:45 2026 +0800
+
+    test(rc1-remediation-006): record 223 JVM test results including verified-real gateway tests
+
+diff --git a/test-results/junit-voice-core-all.txt b/test-results/junit-voice-core-all.txt
+index ff827b8..d3a0231 100644
+--- a/test-results/junit-voice-core-all.txt
++++ b/test-results/junit-voice-core-all.txt
+@@ -1,7 +1,7 @@
+ ===== com.mg4x.voice.core.EventBusTest =====
+ JUnit version 4.13.2
+ .......
+-Time: 0.035
++Time: 0.037
+ 
+ OK (7 tests)
+ 
+@@ -9,7 +9,7 @@ exit=0
+ ===== com.mg4x.voice.core.EventBusRound6Test =====
+ JUnit version 4.13.2
+ ....
+-Time: 0.032
++Time: 0.036
+ 
+ OK (4 tests)
+ 
+@@ -17,7 +17,7 @@ exit=0
+ ===== com.mg4x.voice.core.MicCaptureControllerTest =====
+ JUnit version 4.13.2
+ ..........
+-Time: 0.02
++Time: 0.019
+ 
+ OK (10 tests)
+ 
+@@ -25,7 +25,7 @@ exit=0
+ ===== com.mg4x.voice.core.TtsFocusControllerTest =====
+ JUnit version 4.13.2
+ ..............
+-Time: 0.031
++Time: 0.035
+ 
+ OK (14 tests)
+ 
+@@ -33,7 +33,7 @@ exit=0
+ ===== com.mg4x.voice.core.VoiceSessionManagerTest =====
+ JUnit version 4.13.2
+ .................
+-Time: 0.067
++Time: 0.069
+ 
+ OK (17 tests)
+ 
+@@ -42,7 +42,7 @@ exit=0
+ JUnit version 4.13.2
+ .[ROUND6] sixHourVirtualLifecycle: simulatedHours=6 steps=360 wakes=360 completed=327 cancelled=33 muted=52 transientReplay=65
+ ............
+-Time: 0.268
++Time: 0.293
+ 
+ OK (13 tests)
+ 
+@@ -51,9 +51,9 @@ exit=0
+ JUnit version 4.13.2
+ .[STRESS] micTtsConcurrent: iterations=500 micRecoveries=58 micStaleRejected=0
+ .[STRESS] randomEventOrders: seeds=20 events=10000 delivered=2235 dup=646 stale=961 invalidated=6158 cancelDelivered=1261
+-.[STRESS] cancelResumeRace: iterations=1000 totalUtterances=22014
++.[STRESS] cancelResumeRace: iterations=1000 totalUtterances=22016
+ 
+-Time: 0.488
++Time: 0.602
+ 
+ OK (3 tests)
+ 
+@@ -61,7 +61,7 @@ exit=0
+ ===== com.mg4x.voice.core.asr.CtcPrefixBeamSearchTest =====
+ JUnit version 4.13.2
+ ........
+-Time: 0.038
++Time: 0.043
+ 
+ OK (8 tests)
+ 
+@@ -69,7 +69,7 @@ exit=0
+ ===== com.mg4x.voice.core.audio.AgcProcessorTest =====
+ JUnit version 4.13.2
+ .........
+-Time: 0.055
++Time: 0.061
+ 
+ OK (9 tests)
+ 
+@@ -77,7 +77,7 @@ exit=0
+ ===== com.mg4x.voice.core.audio.AudioPipelineTest =====
+ JUnit version 4.13.2
+ ....
+-Time: 0.067
++Time: 0.066
+ 
+ OK (4 tests)
+ 
+@@ -85,7 +85,7 @@ exit=0
+ ===== com.mg4x.voice.core.dialogue.DialogueSseTest =====
+ JUnit version 4.13.2
+ ......
+-Time: 0.58
++Time: 0.595
+ 
+ OK (6 tests)
+ 
+@@ -93,7 +93,7 @@ exit=0
+ ===== com.mg4x.voice.core.engine.VoiceEngineManagerTest =====
+ JUnit version 4.13.2
+ .........
+-Time: 0.116
++Time: 0.127
+ 
+ OK (9 tests)
+ 
+@@ -101,7 +101,7 @@ exit=0
+ ===== com.mg4x.voice.core.mg4x.Mg4xIntentParserTest =====
+ JUnit version 4.13.2
+ ....
+-Time: 0.025
++Time: 0.022
+ 
+ OK (4 tests)
+ 
+@@ -109,7 +109,7 @@ exit=0
+ ===== com.mg4x.voice.core.asr.SherpaLifecycleEngineTest =====
+ JUnit version 4.13.2
+ ..................
+-Time: 0.313
++Time: 0.308
+ 
+ OK (18 tests)
+ 
+@@ -117,17 +117,17 @@ exit=0
+ ===== host integration tests =====
+ JUnit version 4.13.2
+ ......
+-Time: 0.135
++Time: 0.143
+ 
+ OK (6 tests)
+ 
+ host-exit=0
+ ===== copilot-core tests =====
+ JUnit version 4.13.2
+-..................................
+-Time: 1.861
++.....................................
++Time: 1.592
+ 
+-OK (34 tests)
++OK (37 tests)
+ 
+ copilot-exit=0
+ ===== proto-a tests =====
+@@ -141,7 +141,7 @@ proto-a-exit=0
+ ===== proto-b tests =====
+ JUnit version 4.13.2
+ .............
+-Time: 0.168
++Time: 0.167
+ 
+ OK (13 tests)
+ 
+diff --git a/test-results/voice-core-summary.json b/test-results/voice-core-summary.json
+index 52b0b06..0f2c132 100644
+--- a/test-results/voice-core-summary.json
++++ b/test-results/voice-core-summary.json
+@@ -77,7 +77,7 @@
+     },
+     {
+       "class": "copilot-core tests",
+-      "tests": 34,
++      "tests": 37,
+       "failures": 0
+     },
+     {
+@@ -91,13 +91,13 @@
+       "failures": 0
+     }
+   ],
+-  "total": 220,
++  "total": 223,
+   "failures": 0,
+   "skipped": 0,
+   "breakdown": {
+     "voice_core_and_round6": 126,
+     "host_adapters": 6,
+-    "copilot_core": 34,
++    "copilot_core": 37,
+     "proto_a_navbridge": 41,
+     "proto_b_voicecoop": 13
+   }

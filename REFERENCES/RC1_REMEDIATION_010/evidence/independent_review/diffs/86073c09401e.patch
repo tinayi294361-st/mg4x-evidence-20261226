@@ -1,0 +1,1955 @@
+commit 86073c09401e4bbe814446228aab24a7a438d6fa
+Author:     Doubao Lab <doubao-lab@local>
+AuthorDate: Fri Dec 25 23:51:23 2026 +0800
+Commit:     Doubao Lab <doubao-lab@local>
+CommitDate: Fri Dec 25 23:51:23 2026 +0800
+
+    fix(rc1-remediation-007): enforce trust policy, remote anchor and 24h authorization
+
+diff --git a/release-pipeline/ci/release_006_pipeline.py b/release-pipeline/ci/release_006_pipeline.py
+index 0e37463..ed1f3d8 100644
+--- a/release-pipeline/ci/release_006_pipeline.py
++++ b/release-pipeline/ci/release_006_pipeline.py
+@@ -31,6 +31,7 @@ TOOLS = os.path.join(RP, "tools")
+ INJECTOR = os.path.join(RP, "injector")
+ sys.path.insert(0, TOOLS)
+ sys.path.insert(0, INJECTOR)
++sys.path.insert(0, os.path.join(RP, "tests"))
+ import align_apk_16k  # noqa: E402
+ import check_16kb_alignment  # noqa: E402
+ 
+@@ -389,6 +390,7 @@ def main(argv=None):
+     manifest_path = os.path.join(auth_dir, "release_manifest.json")
+     write_json(manifest_path, {"schema_version": 1, "generated_utc": utc_now(),
+                                "policy": {"require_signed_release_authorization": True,
++                                          "authorization_max_validity_hours": 24,
+                                           "test_only": True, "note": "isolated CI test manifest; NOT a release"},
+                                "releases": [candidate]})
+     test_priv = os.path.join(keys_dir, "AUTH-CI-006-TEST-ONLY.private.pem")
+@@ -430,11 +432,21 @@ def main(argv=None):
+                             "anchor_key_fingerprint_sha256": ra.public_key_fingerprint(test_pub),
+                             "notes": "isolated CI test only"})
+     audit_path = os.path.join(auth_dir, "ci_audit.jsonl")
+-    rc, out, err = run_cmd([sys.executable, os.path.join(INJECTOR, "governance_cli.py"), "verify",
+-                            "--manifest", manifest_path, "--rules", rules_path,
+-                            "--authorization-pubkey", test_pub, "--trust-policy", dev_policy,
+-                            "--audit", audit_path],
+-                           env=env, log_path=os.path.join(logs, "auth_verify_cli.log"))
++    # 007: remote audit anchor is mandatory. CI test mode starts an ephemeral localhost HTTPS WORM
++    # test double to exercise the real HttpWormAnchorClient TLS/token path; never a deployed service.
++    from local_https_anchor import LocalHttpsAnchor  # noqa: E402
++    anchor_srv = LocalHttpsAnchor(auth_dir)
++    anchor_cfg = anchor_srv.write_config(os.path.join(auth_dir, "remote_anchor_test_only.json"))
++    env["MG4X_TEST_ANCHOR_TOKEN"] = anchor_srv.token
++    try:
++        rc, out, err = run_cmd([sys.executable, os.path.join(INJECTOR, "governance_cli.py"), "verify",
++                                "--manifest", manifest_path, "--rules", rules_path,
++                                "--authorization-pubkey", test_pub, "--trust-policy", dev_policy,
++                                "--audit", audit_path, "--remote-anchor-config", anchor_cfg],
++                               env=env, log_path=os.path.join(logs, "auth_verify_cli.log"))
++        anchor_head = anchor_srv.head
++    finally:
++        anchor_srv.close()
+     auth_ok = rc == 0
+     auth_info = {}
+     if auth_ok:
+@@ -450,6 +462,10 @@ def main(argv=None):
+                                "authorization_sha256": sha_file(auth_path),
+                                "public_key_fingerprint_sha256": ra.public_key_fingerprint(test_pub),
+                                "verify_ok": auth_ok,
++                               "remote_anchor_test_only": True,
++                               "remote_anchor_head": anchor_head,
++                               "trust_policy_enforced": True,
++                               "authorization_max_validity_hours": 24,
+                                "verify_output": auth_info}
+     step("generate_and_verify_isolated_test_authorization", "PASS" if auth_ok else "FAIL",
+          "candidate=%s apk_sha256=%s expires_at=%s" % (candidate_id, signed_sha, expires), ok=auth_ok)
+diff --git a/release-pipeline/injector/governance.py b/release-pipeline/injector/governance.py
+index 499842f..cab55fa 100644
+--- a/release-pipeline/injector/governance.py
++++ b/release-pipeline/injector/governance.py
+@@ -174,9 +174,21 @@ def _norm_under(base_dir: str, rel_or_abs: str) -> str:
+     return real
+ 
+ 
++def _manifest_max_validity_hours(manifest: Dict[str, Any]) -> float:
++    policy = manifest.get("policy") if isinstance(manifest, dict) else None
++    if not isinstance(policy, dict):
++        return float(ra.DEFAULT_MAX_VALIDITY_HOURS)
++    value = policy.get("authorization_max_validity_hours", ra.DEFAULT_MAX_VALIDITY_HOURS)
++    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0 or value > ra.DEFAULT_MAX_VALIDITY_HOURS:
++        raise GovernanceError("manifest authorization_max_validity_hours invalid or exceeds %d hours"
++                              % ra.DEFAULT_MAX_VALIDITY_HOURS)
++    return float(value)
++
++
+ def _resolve_authorization(rules: Dict[str, Any], release: Dict[str, Any], base_dir: str,
+                            apk_path: Optional[str], authorization_pubkey: Optional[str],
+-                           authorization_path: Optional[str] = None) -> Dict[str, Any]:
++                           authorization_path: Optional[str] = None,
++                           max_validity_hours: Optional[float] = None) -> Dict[str, Any]:
+     pubkey = authorization_pubkey or os.environ.get("PROXY_AUTHORIZATION_PUBKEY")
+     if not pubkey:
+         raise GovernanceError("authorization trust-anchor public key not configured (fail-closed)")
+@@ -188,7 +200,8 @@ def _resolve_authorization(rules: Dict[str, Any], release: Dict[str, Any], base_
+     except GovernanceError as e:
+         raise GovernanceError("authorization path invalid: %s" % e)
+     try:
+-        return ra.verify_release_authorization(release, auth_path, pubkey, apk_path)
++        return ra.verify_release_authorization(release, auth_path, pubkey, apk_path,
++                                               max_validity_hours=max_validity_hours)
+     except ra.AuthorizationError as e:
+         raise GovernanceError("release authorization rejected: %s" % e)
+     except OSError as e:
+@@ -240,13 +253,18 @@ def validate_rules_authorized(rules: Dict[str, Any], manifest: Dict[str, Any],
+         raise GovernanceError("candidate %s APK missing: %s" % (cid, expected_path))
+     if not verify_file:
+         raise GovernanceError("verify_file=False is forbidden; APK hash must always be verified")
+-    if trust_policy_path:
+-        try:
+-            tp.validate_anchor(authorization_pubkey or "", trust_policy_path)
+-        except tp.TrustPolicyError as e:
+-            raise GovernanceError("trust policy rejected verification key: %s" % e)
+-        except OSError as e:
+-            raise GovernanceError("trust policy unreadable: %s" % type(e).__name__)
++    effective_pubkey = authorization_pubkey or os.environ.get("PROXY_AUTHORIZATION_PUBKEY")
++    if not effective_pubkey:
++        raise GovernanceError("authorization trust-anchor public key not configured (fail-closed)")
++    if not trust_policy_path:
++        raise GovernanceError("trust policy path is required; legacy no-policy verification is removed")
++    try:
++        tp.validate_anchor(effective_pubkey, trust_policy_path)
++    except tp.TrustPolicyError as e:
++        raise GovernanceError("trust policy rejected verification key: %s" % e)
++    except OSError as e:
++        raise GovernanceError("trust policy unreadable: %s" % type(e).__name__)
++    max_validity_hours = _manifest_max_validity_hours(manifest)
+     rules_apk = rules.get("apk_path", "")
+     if not rules_apk:
+         raise GovernanceError("rules missing explicit apk_path")
+@@ -266,7 +284,8 @@ def validate_rules_authorized(rules: Dict[str, Any], manifest: Dict[str, Any],
+         if real != expected_path:
+             raise GovernanceError("serve rule file %s != manifest apk_path %s" % (real, expected_path))
+     _validate_patch_rules(rules, base_dir)
+-    auth_doc = _resolve_authorization(rules, release, base_dir, None, authorization_pubkey, authorization_path)
++    auth_doc = _resolve_authorization(rules, release, base_dir, None, authorization_pubkey,
++                                      authorization_path, max_validity_hours=max_validity_hours)
+     actual_sha = sha256_file(expected_path)
+     if actual_sha != release["apk_sha256"]:
+         raise GovernanceError("candidate %s APK SHA-256 mismatch: actual=%s expected=%s"
+@@ -280,9 +299,11 @@ def validate_rules_for_candidate(rules: Dict[str, Any], manifest: Dict[str, Any]
+                                  candidate_id: str, base_dir: str,
+                                  verify_file: bool = True,
+                                  authorization_pubkey: Optional[str] = None,
+-                                 authorization_path: Optional[str] = None) -> Tuple[Dict[str, Any], str]:
+-    release, apk, _ = validate_rules_authorized(rules, manifest, candidate_id, base_dir,
+-                                                authorization_pubkey, verify_file, authorization_path)
++                                 authorization_path: Optional[str] = None,
++                                 trust_policy_path: Optional[str] = None) -> Tuple[Dict[str, Any], str]:
++    release, apk, _ = validate_rules_authorized(
++        rules, manifest, candidate_id, base_dir, authorization_pubkey, verify_file,
++        authorization_path, trust_policy_path=trust_policy_path)
+     return release, apk
+ 
+ 
+@@ -547,10 +568,15 @@ def apply_rule_switch(manifest_path: str, target_rules_path: str, new_rules_path
+                       candidate_id: str, operator: str, authorization_id: str,
+                       reason: str, audit_path: Optional[str] = None,
+                       authorization_pubkey: Optional[str] = None,
+-                      trust_policy_path: Optional[str] = None) -> Dict[str, Any]:
++                      trust_policy_path: Optional[str] = None,
++                      remote_anchor=None) -> Dict[str, Any]:
+     """Explicit signed-authorized rule switch. Running proxy never hot-reloads."""
+     if not operator or not authorization_id or not reason:
+         raise GovernanceError("operator, authorization_id and reason are required")
++    if not trust_policy_path:
++        raise GovernanceError("trust policy path is required for rule switch; legacy fallback is removed")
++    if remote_anchor is None:
++        raise GovernanceError("remote audit anchor is required for rule switch; local-only fallback is removed")
+     manifest = load_manifest(manifest_path)
+     base_dir = os.path.dirname(os.path.abspath(target_rules_path))
+     new_rules = load_json(new_rules_path)
+@@ -604,19 +630,25 @@ def apply_rule_switch(manifest_path: str, target_rules_path: str, new_rules_path
+             with open(backup, "rb") as src, open(target_rules_path, "wb") as dst:
+                 dst.write(src.read())
+         raise GovernanceError("rule switch audit failed; previous rules restored: %s" % e)
++    try:
++        import remote_audit_anchor as raa
++        raa.publish_local_head(audit.path, remote_anchor)
++    except raa.RemoteAnchorError as e:
++        raise GovernanceError("rule switch remote audit anchor publish failed: %s" % e)
+     return rec
+ 
+ 
+ def startup_audit(rules_path: str, manifest_path: str, audit_path: str,
+                   actor: Optional[str] = None,
+-                  authorization_pubkey: Optional[str] = None) -> Dict[str, Any]:
++                  authorization_pubkey: Optional[str] = None,
++                  trust_policy_path: Optional[str] = None) -> Dict[str, Any]:
+     rules = load_json(rules_path)
+     manifest = load_manifest(manifest_path)
+     candidate_id = rules.get("candidate_id", "")
+     base = os.path.dirname(os.path.abspath(rules_path))
+     release, apk, auth_doc = validate_rules_authorized(
+         rules, manifest, candidate_id, base, authorization_pubkey, verify_file=True,
+-        authorization_path=rules.get("authorization_path"))
++        authorization_path=rules.get("authorization_path"), trust_policy_path=trust_policy_path)
+     rec = AuditLog(audit_path).append(
+         "startup", actor or ("proxy:" + current_actor()),
+         process_loaded_rules_sha256=sha256_file(rules_path),
+diff --git a/release-pipeline/injector/governance_cli.py b/release-pipeline/injector/governance_cli.py
+index ae0c1c1..414f4e8 100644
+--- a/release-pipeline/injector/governance_cli.py
++++ b/release-pipeline/injector/governance_cli.py
+@@ -1,5 +1,9 @@
+ #!/usr/bin/env python3
+-"""Explicit operator CLI for governed injector rules. Never called by proxy_server automatically."""
++"""Explicit operator CLI for governed injector rules. Never called by proxy_server automatically.
++
++REMEDIATION 007: trust policy and remote audit anchor are mandatory for every command; legacy
++no-policy / local-only fallbacks are removed (fail-closed).
++"""
+ import argparse
+ import json
+ import os
+@@ -12,11 +16,15 @@ import remote_audit_anchor as raa
+ 
+ def _append_decision(audit_path, event, actor, reason="", **fields):
+     if not audit_path:
+-        return
++        raise GovernanceError("audit path is required (fail-closed)")
++    AuditLog(audit_path).append(event, actor, reason=reason, **fields)
++
++
++def _remote_client(config_path):
+     try:
+-        AuditLog(audit_path).append(event, actor, reason=reason, **fields)
+-    except Exception:
+-        pass
++        return raa.HttpWormAnchorClient(config_path)
++    except raa.RemoteAnchorError as e:
++        raise GovernanceError("remote audit anchor config rejected: %s" % e)
+ 
+ 
+ def main(argv=None):
+@@ -27,9 +35,9 @@ def main(argv=None):
+     v.add_argument("--manifest", required=True)
+     v.add_argument("--rules", required=True)
+     v.add_argument("--authorization-pubkey", required=True)
+-    v.add_argument("--trust-policy", default=None)
+-    v.add_argument("--audit", default=None, help="optional audit log path to record verify_ok/verify_rejected decision")
+-    v.add_argument("--remote-anchor-config", default=None)
++    v.add_argument("--trust-policy", required=True)
++    v.add_argument("--audit", required=True, help="audit log path to record verify_ok/verify_rejected decision")
++    v.add_argument("--remote-anchor-config", required=True)
+ 
+     a = sub.add_parser("apply-rules")
+     a.add_argument("--manifest", required=True)
+@@ -39,48 +47,46 @@ def main(argv=None):
+     a.add_argument("--operator", default=current_actor())
+     a.add_argument("--authorization-id", required=True)
+     a.add_argument("--reason", required=True)
+-    a.add_argument("--audit", default=None)
++    a.add_argument("--audit", required=True)
+     a.add_argument("--authorization-pubkey", required=True)
+-    a.add_argument("--trust-policy", default=None)
++    a.add_argument("--trust-policy", required=True)
++    a.add_argument("--remote-anchor-config", required=True)
+ 
+     s = sub.add_parser("status")
+     s.add_argument("--manifest", required=True)
+     s.add_argument("--audit", required=True)
+-    s.add_argument("--remote-anchor-config", default=None)
++    s.add_argument("--remote-anchor-config", required=True)
+ 
+     args = p.parse_args(argv)
+     try:
+         if args.cmd == "verify":
+             actor = current_actor()
++            client = _remote_client(args.remote_anchor_config)
+             try:
+                 manifest = load_manifest(args.manifest)
+                 rules = load_json(args.rules)
+                 cid = rules.get("candidate_id", "")
++                try:
++                    raa.verify_local_against_remote(args.audit, client, allow_empty_bootstrap=True)
++                except raa.RemoteAnchorError as e:
++                    raise GovernanceError("remote audit anchor verification failed: %s" % e)
+                 release, apk, auth = validate_rules_authorized(
+                     rules, manifest, cid, os.path.dirname(os.path.abspath(args.rules)),
+                     args.authorization_pubkey, verify_file=True,
+                     authorization_path=rules.get("authorization_path"),
+                     trust_policy_path=args.trust_policy)
+-                if args.remote_anchor_config:
+-                    try:
+-                        client = raa.HttpWormAnchorClient(args.remote_anchor_config)
+-                    except raa.RemoteAnchorError as e:
+-                        raise GovernanceError("remote audit anchor config rejected: %s" % e)
+-                    if args.audit:
+-                        try:
+-                            raa.verify_local_against_remote(args.audit, client, allow_empty_bootstrap=True)
+-                        except raa.RemoteAnchorError as e:
+-                            raise GovernanceError("remote audit anchor verification failed: %s" % e)
+-                    else:
+-                        raise GovernanceError("remote anchor verification requires --audit")
+                 _append_decision(
+                     args.audit, "verify_ok", actor,
+                     candidate_id=cid, apk_path=apk, apk_sha256=release["apk_sha256"],
+                     rules_sha256=sha256_file(args.rules),
+                     authorization_id=auth["payload"]["authorization_id"],
+                     authorization_sha256=auth["document_sha256"],
+-                    trust_policy_enforced=bool(args.trust_policy),
+-                    remote_anchor_enforced=bool(args.remote_anchor_config))
++                    trust_policy_enforced=True,
++                    remote_anchor_enforced=True)
++                try:
++                    raa.publish_local_head(args.audit, client)
++                except raa.RemoteAnchorError as e:
++                    raise GovernanceError("remote audit anchor publish failed: %s" % e)
+                 print(json.dumps({"ok": True, "candidate_id": cid, "state": release["state"],
+                                   "apk_path": apk, "apk_sha256": release["apk_sha256"],
+                                   "rules_sha256": sha256_file(args.rules),
+@@ -88,17 +94,29 @@ def main(argv=None):
+                                   "authorization_sha256": auth["document_sha256"],
+                                   "authorization_key_fingerprint_sha256": auth["key_fingerprint_sha256"],
+                                   "authorization_expires_at": auth["payload"]["expires_at"],
+-                                  "trust_policy_enforced": bool(args.trust_policy),
+-                                  "remote_anchor_enforced": bool(args.remote_anchor_config)}, indent=2))
++                                  "trust_policy_enforced": True,
++                                  "remote_anchor_enforced": True}, indent=2))
+             except Exception as e:
+                 _append_decision(args.audit, "verify_rejected", actor, reason=str(e),
+                                  rules_path=os.path.abspath(args.rules))
++                # Keep the remote anchor aligned with rejected decisions when reachable; a publish
++                # failure leaves the divergence fail-closed for every later startup/verify.
++                try:
++                    raa.publish_local_head(args.audit, client)
++                except raa.RemoteAnchorError:
++                    pass
+                 raise
+         elif args.cmd == "apply-rules":
++            client = _remote_client(args.remote_anchor_config)
++            try:
++                raa.verify_local_against_remote(args.audit, client, allow_empty_bootstrap=True)
++            except raa.RemoteAnchorError as e:
++                raise GovernanceError("remote audit anchor verification failed before rule switch: %s" % e)
+             rec = apply_rule_switch(args.manifest, args.target_rules, args.new_rules,
+                                     args.candidate, args.operator, args.authorization_id,
+                                     args.reason, args.audit, args.authorization_pubkey,
+-                                    trust_policy_path=args.trust_policy)
++                                    trust_policy_path=args.trust_policy,
++                                    remote_anchor=client)
+             print(json.dumps({"ok": True, "event": rec, "note": "restart proxy explicitly; no hot reload"}, indent=2))
+         elif args.cmd == "status":
+             report = AuditLog(args.audit).verify_report()
+@@ -106,14 +124,14 @@ def main(argv=None):
+             out = {"records": report["records"], "chain_valid": report["valid"],
+                    "errors": report["errors"], "head_seq": report["head_seq"],
+                    "head_record_sha256": report["head_record_sha256"],
+-                   "last": events[-1] if events else None}
+-            if args.remote_anchor_config:
+-                try:
+-                    client = raa.HttpWormAnchorClient(args.remote_anchor_config)
+-                    out["remote_anchor"] = raa.verify_local_against_remote(
+-                        args.audit, client, allow_empty_bootstrap=True)
+-                except raa.RemoteAnchorError as e:
+-                    raise GovernanceError("remote audit anchor verification failed: %s" % e)
++                   "last": events[-1] if events else None,
++                   "remote_anchor_enforced": True}
++            client = _remote_client(args.remote_anchor_config)
++            try:
++                out["remote_anchor"] = raa.verify_local_against_remote(
++                    args.audit, client, allow_empty_bootstrap=True)
++            except raa.RemoteAnchorError as e:
++                raise GovernanceError("remote audit anchor verification failed: %s" % e)
+             print(json.dumps(out, ensure_ascii=False, indent=2))
+     except GovernanceError as e:
+         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False), file=sys.stderr)
+diff --git a/release-pipeline/injector/proxy_server.py b/release-pipeline/injector/proxy_server.py
+index 0e04ed4..0798002 100644
+--- a/release-pipeline/injector/proxy_server.py
++++ b/release-pipeline/injector/proxy_server.py
+@@ -158,13 +158,19 @@ class Rules:
+             self.candidate_id = self.raw.get("candidate_id", "")
+             if not self.candidate_id:
+                 raise gov.GovernanceError("store_rules.json missing explicit candidate_id; refusing to infer from filename")
+-            if self.trust_policy_path:
+-                try:
+-                    import trust_policy as tp
+-                    tp.validate_anchor(self.authorization_pubkey or "", self.trust_policy_path)
+-                except Exception as e:
+-                    raise gov.GovernanceError("trust policy rejected verification key: %s" % e)
+-            if self.remote_anchor is None and self.remote_anchor_config:
++            # REMEDIATION 007: no legacy fallback. Both trust policy and remote audit anchor are
++            # mandatory at runtime startup; missing either refuses to start.
++            if not self.trust_policy_path:
++                raise gov.GovernanceError("trust policy path is required; legacy no-policy startup is removed")
++            try:
++                import trust_policy as tp
++                tp.validate_anchor(self.authorization_pubkey or "", self.trust_policy_path)
++            except Exception as e:
++                raise gov.GovernanceError("trust policy rejected verification key: %s" % e)
++            if self.remote_anchor is None:
++                if not self.remote_anchor_config:
++                    raise gov.GovernanceError(
++                        "remote audit anchor config is required; local-only startup is removed")
+                 try:
+                     import remote_audit_anchor as raa
+                     self.remote_anchor = raa.HttpWormAnchorClient(self.remote_anchor_config)
+@@ -172,12 +178,11 @@ class Rules:
+                     raise gov.GovernanceError("remote audit anchor config rejected: %s" % e)
+             # Fail closed on a corrupted/replayed audit chain before loading or serving any candidate.
+             audit.assert_valid()
+-            if self.remote_anchor is not None:
+-                try:
+-                    import remote_audit_anchor as raa
+-                    raa.verify_local_against_remote(self.audit_path, self.remote_anchor, allow_empty_bootstrap=True)
+-                except raa.RemoteAnchorError as e:
+-                    raise gov.GovernanceError("remote audit anchor verification failed: %s" % e)
++            try:
++                import remote_audit_anchor as raa
++                raa.verify_local_against_remote(self.audit_path, self.remote_anchor, allow_empty_bootstrap=True)
++            except raa.RemoteAnchorError as e:
++                raise gov.GovernanceError("remote audit anchor verification failed: %s" % e)
+             release, apk, auth_doc = gov.validate_rules_authorized(
+                 self.raw, self.manifest, self.candidate_id, self.base, self.authorization_pubkey,
+                 verify_file=True, authorization_path=self.raw.get("authorization_path"),
+@@ -216,20 +221,22 @@ class Rules:
+             raise
+ 
+     def _anchor_publish(self):
+-        if self.remote_anchor is not None:
+-            import remote_audit_anchor as raa
+-            try:
+-                raa.publish_local_head(self.audit_path, self.remote_anchor)
+-            except raa.RemoteAnchorError as e:
+-                raise gov.GovernanceError("remote audit anchor publish failed: %s" % e)
++        if self.remote_anchor is None:
++            raise gov.GovernanceError("remote audit anchor is required; local-only publish is removed")
++        import remote_audit_anchor as raa
++        try:
++            raa.publish_local_head(self.audit_path, self.remote_anchor)
++        except raa.RemoteAnchorError as e:
++            raise gov.GovernanceError("remote audit anchor publish failed: %s" % e)
+ 
+     def _anchor_verify(self):
+-        if self.remote_anchor is not None:
+-            import remote_audit_anchor as raa
+-            try:
+-                raa.verify_local_against_remote(self.audit_path, self.remote_anchor)
+-            except raa.RemoteAnchorError as e:
+-                raise gov.GovernanceError("remote audit anchor verification failed: %s" % e)
++        if self.remote_anchor is None:
++            raise gov.GovernanceError("remote audit anchor is required; local-only verification is removed")
++        import remote_audit_anchor as raa
++        try:
++            raa.verify_local_against_remote(self.audit_path, self.remote_anchor)
++        except raa.RemoteAnchorError as e:
++            raise gov.GovernanceError("remote audit anchor verification failed: %s" % e)
+ 
+     def verify_for_serve(self, rule, host, path):
+         """Re-verify signed authorization + APK SHA-256 before every serve; never auto-select."""
+diff --git a/release-pipeline/injector/release_authorization.py b/release-pipeline/injector/release_authorization.py
+index 2ac8317..01d74cc 100644
+--- a/release-pipeline/injector/release_authorization.py
++++ b/release-pipeline/injector/release_authorization.py
+@@ -28,6 +28,7 @@ REQUIRED_FIELDS = (
+     "expires_at", "authorized_by", "purpose",
+ )
+ PLACEHOLDERS = {"", "UNKNOWN", "TBD", "PLACEHOLDER", "N/A", "TODO", "NONE", "NULL"}
++DEFAULT_MAX_VALIDITY_HOURS = 24
+ 
+ 
+ class AuthorizationError(ValueError):
+@@ -68,12 +69,26 @@ def _parse_iso_utc(value, label: str) -> _dt.datetime:
+     return parsed.astimezone(_dt.timezone.utc)
+ 
+ 
+-def check_payload_expiry(payload: dict, now: _dt.datetime | None = None) -> None:
+-    """Reject expired authorization (and malformed/non-ordering validity windows)."""
++def check_payload_expiry(payload: dict, now: _dt.datetime | None = None,
++                         max_validity_hours: float | None = None) -> None:
++    """Reject expired authorization, non-ordering windows and > max validity windows.
++
++    ``max_validity_hours`` defaults to 24. The upper bound is mandatory (the manifest policy
++    declares 24h); callers may pass a smaller positive bound but never disable it.
++    """
++    limit_hours = DEFAULT_MAX_VALIDITY_HOURS if max_validity_hours is None else max_validity_hours
++    if isinstance(limit_hours, bool) or not isinstance(limit_hours, (int, float)) or limit_hours <= 0:
++        raise AuthorizationError("authorization max_validity_hours must be a positive number")
+     expires = _parse_iso_utc(payload.get("expires_at"), "expires_at")
+     authorized = _parse_iso_utc(payload.get("authorized_at"), "authorized_at")
+     if expires <= authorized:
+         raise AuthorizationError("authorization expires_at must be after authorized_at")
++    window = expires - authorized
++    limit = _dt.timedelta(hours=float(limit_hours))
++    if window > limit:
++        raise AuthorizationError(
++            "authorization validity window exceeds maximum %.2f hours: %s > %s"
++            % (float(limit_hours), window, limit))
+     current = (now or _dt.datetime.now(_dt.timezone.utc))
+     if current.tzinfo is None:
+         current = current.replace(tzinfo=_dt.timezone.utc)
+@@ -140,7 +155,8 @@ def public_key_fingerprint(pubkey_path: str) -> str:
+ 
+ 
+ def verify_authorization_document(auth_path: str, pubkey_path: str,
+-                                 now: _dt.datetime | None = None) -> dict:
++                                 now: _dt.datetime | None = None,
++                                 max_validity_hours: float | None = None) -> dict:
+     try:
+         with open(auth_path, "r", encoding="utf-8") as f:
+             envelope = json.load(f)
+@@ -159,7 +175,7 @@ def verify_authorization_document(auth_path: str, pubkey_path: str,
+     if not isinstance(payload, dict) or not isinstance(signature_b64, str) or not signature_b64:
+         raise AuthorizationError("authorization record missing payload/signature")
+     _check_payload_shape(payload)
+-    check_payload_expiry(payload, now)
++    check_payload_expiry(payload, now, max_validity_hours=max_validity_hours)
+     try:
+         signature = base64.b64decode(signature_b64, validate=True)
+     except Exception:
+@@ -183,7 +199,8 @@ def verify_authorization_document(auth_path: str, pubkey_path: str,
+ 
+ def verify_release_authorization(release: dict, auth_path: str, pubkey_path: str,
+                                  apk_path: str | None = None,
+-                                 now: _dt.datetime | None = None) -> dict:
++                                 now: _dt.datetime | None = None,
++                                 max_validity_hours: float | None = None) -> dict:
+     """Verify detached signed authorization and bind every identity field to the manifest."""
+     if not isinstance(release, dict):
+         raise AuthorizationError("release entry must be object")
+@@ -198,7 +215,8 @@ def verify_release_authorization(release: dict, auth_path: str, pubkey_path: str
+         raise AuthorizationError("CN=probe certificate is forbidden for release authorization")
+     if str(release.get("signer_cert_sha256") or "").lower() == PROBE_CERT_SHA256:
+         raise AuthorizationError("CN=probe certificate fingerprint is forbidden")
+-    doc = verify_authorization_document(auth_path, pubkey_path, now=now)
++    doc = verify_authorization_document(auth_path, pubkey_path, now=now,
++                                         max_validity_hours=max_validity_hours)
+     payload = doc["payload"]
+     expected = {
+         "candidate_id": cid,
+diff --git a/release-pipeline/injector/remote_audit_anchor.py b/release-pipeline/injector/remote_audit_anchor.py
+index c90fbae..46f5314 100644
+--- a/release-pipeline/injector/remote_audit_anchor.py
++++ b/release-pipeline/injector/remote_audit_anchor.py
+@@ -42,6 +42,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
+ 
+ 
+ def load_remote_anchor_config(path: str) -> dict:
++    if not path or not isinstance(path, str):
++        raise RemoteAnchorConfigError(
++            "remote audit anchor config path is required; local-only fallback is removed")
+     try:
+         with open(path, "r", encoding="utf-8") as f:
+             cfg = json.load(f)
+@@ -194,6 +197,8 @@ def _local_head(audit_path: str) -> dict | None:
+ 
+ def verify_local_against_remote(audit_path: str, anchor, allow_empty_bootstrap: bool = False) -> dict:
+     """Fail closed unless local chain is valid and matches the remote anchor head."""
++    if anchor is None:
++        raise RemoteAnchorConfigError("remote audit anchor is required; local-only fallback is removed")
+     local = _local_head(audit_path)
+     try:
+         remote = anchor.fetch_head()
+@@ -216,6 +221,8 @@ def verify_local_against_remote(audit_path: str, anchor, allow_empty_bootstrap:
+ 
+ def publish_local_head(audit_path: str, anchor) -> dict:
+     """Verify local chain, publish current head, and require the remote anchor to accept it."""
++    if anchor is None:
++        raise RemoteAnchorConfigError("remote audit anchor is required; local-only publish is removed")
+     local = _local_head(audit_path)
+     if local is None:
+         raise AuditAnchorMismatch("cannot publish empty local audit head")
+diff --git a/release-pipeline/injector/trust_policy.py b/release-pipeline/injector/trust_policy.py
+index 39d3b3b..d6751b3 100644
+--- a/release-pipeline/injector/trust_policy.py
++++ b/release-pipeline/injector/trust_policy.py
+@@ -35,6 +35,8 @@ def _pem_sha256(path: str) -> str:
+ 
+ 
+ def load_policy(path: str) -> dict:
++    if not path or not isinstance(path, str):
++        raise TrustPolicyError("trust policy path is required; legacy no-policy mode is removed")
+     try:
+         with open(path, "r", encoding="utf-8") as f:
+             policy = json.load(f)
+@@ -57,6 +59,8 @@ def validate_anchor(pubkey_path: str, policy_path: str, allow_simulation: bool =
+     Returns a classification dict including ``production_configured`` and ``simulated``. Raises
+     ProductionTrustRootNotConfigured for missing/unprovisioned production roots.
+     """
++    if not policy_path or not isinstance(policy_path, str):
++        raise TrustPolicyError("trust policy path is required; legacy no-policy mode is removed")
+     policy = load_policy(policy_path)
+     status = policy.get("trust_root_status", "")
+     mode = policy.get("mode")
+diff --git a/release-pipeline/tests/local_https_anchor.py b/release-pipeline/tests/local_https_anchor.py
+new file mode 100644
+index 0000000..37b0bfa
+--- /dev/null
++++ b/release-pipeline/tests/local_https_anchor.py
+@@ -0,0 +1,132 @@
++#!/usr/bin/env python3
++"""Local HTTPS WORM anchor test double (SIMULATED ONLY).
++
++Used exclusively by automated tests/CI to exercise the real ``HttpWormAnchorClient`` TLS code path
++without weakening production fail-closed requirements. Binds 127.0.0.1 with an ephemeral
++self-signed CA; the config requires an explicit bearer token env var.
++"""
++import datetime
++import ipaddress
++import json
++import os
++import ssl
++import threading
++import urllib.parse
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++
++from cryptography import x509
++from cryptography.hazmat.primitives import hashes, serialization
++from cryptography.hazmat.primitives.asymmetric import rsa
++from cryptography.x509.oid import NameOID
++
++
++def _make_cert(tmpdir):
++    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
++    subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
++    now = datetime.datetime.now(datetime.timezone.utc)
++    cert = (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer)
++            .public_key(key.public_key()).serial_number(x509.random_serial_number())
++            .not_valid_before(now - datetime.timedelta(minutes=5))
++            .not_valid_after(now + datetime.timedelta(days=1))
++            .add_extension(x509.SubjectAlternativeName([
++                x509.DNSName("localhost"), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
++                critical=False)
++            .sign(key, hashes.SHA256()))
++    cert_path = os.path.join(tmpdir, "anchor.crt")
++    key_path = os.path.join(tmpdir, "anchor.key")
++    with open(cert_path, "wb") as f:
++        f.write(cert.public_bytes(serialization.Encoding.PEM))
++    with open(key_path, "wb") as f:
++        f.write(key.private_bytes(serialization.Encoding.PEM,
++                                  serialization.PrivateFormat.PKCS8,
++                                  serialization.NoEncryption()))
++    return cert_path, key_path
++
++
++class LocalHttpsAnchor:
++    simulated = True
++
++    def __init__(self, tmpdir, token="test-anchor-token", namespace="mg4x-test"):
++        self.tmpdir = tmpdir
++        self.token = token
++        self.namespace = namespace
++        self.head = None
++        self.requests = []
++        self.cert_path, key_path = _make_cert(tmpdir)
++        outer = self
++
++        class Handler(BaseHTTPRequestHandler):
++            def log_message(self, *a):
++                pass
++
++            def _auth(self):
++                return self.headers.get("Authorization") == "Bearer " + outer.token
++
++            def _send(self, code, obj):
++                body = json.dumps(obj).encode("utf-8")
++                self.send_response(code)
++                self.send_header("Content-Type", "application/json")
++                self.send_header("Content-Length", str(len(body)))
++                self.end_headers()
++                self.wfile.write(body)
++
++            def do_GET(self):
++                outer.requests.append(("GET", self.path))
++                if not self._auth():
++                    return self._send(401, {"error": "unauthorized"})
++                u = urllib.parse.urlparse(self.path)
++                q = urllib.parse.parse_qs(u.query)
++                ns = (q.get("namespace") or [""])[0]
++                if u.path != "/head" or ns != outer.namespace:
++                    return self._send(404, {"error": "not found"})
++                return self._send(200, {"namespace": ns, "head": outer.head})
++
++            def do_POST(self):
++                outer.requests.append(("POST", self.path))
++                if not self._auth():
++                    return self._send(401, {"error": "unauthorized"})
++                n = int(self.headers.get("Content-Length", "0"))
++                try:
++                    obj = json.loads(self.rfile.read(n).decode("utf-8"))
++                except Exception:
++                    return self._send(400, {"error": "bad json"})
++                if self.path != "/head" or obj.get("namespace") != outer.namespace:
++                    return self._send(404, {"error": "not found"})
++                seq = obj.get("seq"); sha = str(obj.get("record_sha256", "")).lower()
++                if not isinstance(seq, int) or isinstance(seq, bool) or seq < 1 or len(sha) != 64:
++                    return self._send(400, {"accepted": False, "error": "invalid head"})
++                if outer.head is not None:
++                    if seq < outer.head["seq"]:
++                        return self._send(409, {"accepted": False, "error": "rollback rejected"})
++                    if seq == outer.head["seq"] and sha != outer.head["record_sha256"]:
++                        return self._send(409, {"accepted": False, "error": "conflict rejected"})
++                outer.head = {"seq": seq, "record_sha256": sha}
++                return self._send(200, {"accepted": True, "head": outer.head})
++
++        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
++        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
++        ctx.load_cert_chain(self.cert_path, key_path)
++        self.server.socket = ctx.wrap_socket(self.server.socket, server_side=True)
++        self.port = self.server.server_address[1]
++        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
++        self.thread.start()
++        self.url = "https://127.0.0.1:%d" % self.port
++
++    def write_config(self, path, token_env="MG4X_TEST_ANCHOR_TOKEN"):
++        cfg = {
++            "schema_version": 1, "enabled": True, "status": "CONFIGURED",
++            "url": self.url, "namespace": self.namespace, "token_env": token_env,
++            "ca_file": self.cert_path, "timeout_sec": 5,
++            "simulated_test_only": True,
++        }
++        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
++        with open(path, "w", encoding="utf-8") as f:
++            json.dump(cfg, f, indent=2)
++        return path
++
++    def close(self):
++        try:
++            self.server.shutdown()
++            self.server.server_close()
++        except Exception:
++            pass
+diff --git a/release-pipeline/tests/test_governance.py b/release-pipeline/tests/test_governance.py
+index e5cdb95..67019a2 100644
+--- a/release-pipeline/tests/test_governance.py
++++ b/release-pipeline/tests/test_governance.py
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env python3
+ """005 unit/integration tests for signed release authorization, audit concurrency and injector governance."""
+ import base64
++import datetime as _dt
+ import concurrent.futures
+ import hashlib
+ import json
+@@ -10,6 +11,7 @@ import subprocess
+ import sys
+ import tempfile
+ import threading
++import time
+ import unittest
+ 
+ from cryptography.hazmat.primitives import serialization
+@@ -23,6 +25,8 @@ sys.path.insert(0, TOOLS)
+ import governance as gov  # noqa: E402
+ import proxy_server  # noqa: E402
+ import release_authorization as ra  # noqa: E402
++import remote_audit_anchor as raa  # noqa: E402
++from local_https_anchor import LocalHttpsAnchor  # noqa: E402
+ 
+ 
+ def sha(path):
+@@ -71,10 +75,34 @@ class GovernanceTest(unittest.TestCase):
+             f.write(self.key.public_key().public_bytes(serialization.Encoding.PEM,
+                                                        serialization.PublicFormat.SubjectPublicKeyInfo))
+         self.auth = os.path.join(self.base, "auth", "TEST-CANDIDATE.authorization.json")
++        self.trust_policy = os.path.join(self.base, "trust", "dev_policy.json")
++        with open(self.trust_policy, "w", encoding="utf-8") as f:
++            json.dump({"schema_version": 1, "mode": "DEV", "trust_root_status": "CONFIGURED",
++                       "anchor_key_fingerprint_sha256": ra.public_key_fingerprint(self.pub),
++                       "notes": "unit test DEV policy"}, f)
++        self._servers = []
++        self.anchor = raa.InMemoryWormAnchor()
+ 
+     def tearDown(self):
++        for srv in self._servers:
++            srv.close()
+         self.tmp.cleanup()
+ 
++    def rules_obj(self, pubkey="__default__", trust_policy="__default__", anchor="__default__"):
++        pk = self.pub if pubkey == "__default__" else pubkey
++        tp = self.trust_policy if trust_policy == "__default__" else trust_policy
++        if anchor == "__default__":
++            anchor = self.anchor
++        return proxy_server.Rules(self.rules, self.manifest, self.audit, pk,
++                                  trust_policy_path=tp, remote_anchor=anchor)
++
++    def start_anchor(self):
++        srv = LocalHttpsAnchor(self.base)
++        self._servers.append(srv)
++        cfg = srv.write_config(os.path.join(self.base, "remote_anchor.json"))
++        os.environ["MG4X_TEST_ANCHOR_TOKEN"] = srv.token
++        return srv, cfg
++
+     def write_manifest(self, releases):
+         with open(self.manifest, "w", encoding="utf-8") as f:
+             json.dump({"schema_version": 1, "releases": releases}, f)
+@@ -105,8 +133,8 @@ class GovernanceTest(unittest.TestCase):
+             "git_commit": release["git_commit"],
+             "git_tag": release["git_tag"],
+             "signer_cert_sha256": release["signer_cert_sha256"].lower(),
+-            "authorized_at": "2026-12-25T00:00:00Z",
+-            "expires_at": "2099-12-31T23:59:59Z",
++            "authorized_at": (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "expires_at": (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "authorized_by": "unit-test-authority",
+             "purpose": "unit test only",
+         }
+@@ -136,29 +164,29 @@ class GovernanceTest(unittest.TestCase):
+         self.write_rules()
+         # No signed authorization record exists: APPROVED field alone must not authorize.
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("authorization", str(cm.exception).lower())
+ 
+     def test_valid_signed_candidate_serves_and_approved_flag_not_trusted(self):
+         rel = self.setup_valid(state="CANDIDATE")
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        rules = self.rules_obj()
+         self.assertEqual(rules.verify_for_serve({}, "app.example.test", "/download/a.apk"), self.apk)
+         # Flipping manifest state alone (same signed payload) does not authorize/revoke anything else.
+         rel["state"] = "APPROVED"
+         self.write_manifest([rel])
+-        rules2 = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        rules2 = self.rules_obj()
+         self.assertEqual(rules2.verify_for_serve({}, "app.example.test", "/download/a.apk"), self.apk)
+         # Removing the authorization file always rejects even with state=APPROVED.
+         os.unlink(self.auth)
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+ 
+     def test_missing_public_key_fails_closed(self):
+         self.setup_valid()
+         old = os.environ.pop("PROXY_AUTHORIZATION_PUBKEY", None)
+         try:
+             with self.assertRaises(gov.GovernanceError) as cm:
+-                proxy_server.Rules(self.rules, self.manifest, self.audit, None)
++                self.rules_obj(pubkey=None)
+             self.assertIn("public key", str(cm.exception))
+         finally:
+             if old is not None:
+@@ -174,7 +202,7 @@ class GovernanceTest(unittest.TestCase):
+         with open(self.auth, "w", encoding="utf-8") as f:
+             json.dump(env, f)
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("signature", str(cm.exception).lower())
+         # Wrong public key must also reject a well-formed signature.
+         other = Ed25519PrivateKey.generate()
+@@ -184,11 +212,11 @@ class GovernanceTest(unittest.TestCase):
+             f.write(other.public_key().public_bytes(serialization.Encoding.PEM,
+                                                     serialization.PublicFormat.SubjectPublicKeyInfo))
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, other_pub)
++            self.rules_obj(pubkey=other_pub)
+ 
+     def test_replace_apk_or_copy_old_authorization_rejected(self):
+         self.setup_valid()
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        rules = self.rules_obj()
+         with open(self.apk, "ab") as f:
+             f.write(b"MID-TEST-OVERWRITE")
+         with self.assertRaises(gov.GovernanceError) as cm:
+@@ -209,18 +237,18 @@ class GovernanceTest(unittest.TestCase):
+                          serve=[{"host": "app.example.test", "path_prefix": "/download/",
+                                  "path_suffix": ".apk", "file": "apk/new.apk"}])
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("authorization", str(cm.exception).lower())
+ 
+     def test_rules_tamper_rejected(self):
+         self.setup_valid()
+         self.write_rules(apk_sha256="b" * 64)
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("apk_sha256", str(cm.exception))
+         self.write_rules(serve=[{"host": "app.example.test", "file": "../outside.apk"}])
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+ 
+     def test_rc2_rc3_and_probe_cert_always_rejected(self):
+         for cid in ("RC2-QUARANTINED", "RC3-QUARANTINED"):
+@@ -229,7 +257,7 @@ class GovernanceTest(unittest.TestCase):
+             self.sign_auth(rel, path=os.path.join(self.base, "auth", cid + ".authorization.json"))
+             self.write_rules(candidate_id=cid, authorization_path="auth/%s.authorization.json" % cid)
+             with self.assertRaises(gov.GovernanceError) as cm:
+-                proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++                self.rules_obj()
+             self.assertIn("QUARANTINED", str(cm.exception).upper())
+         # Even a fabricated envelope cannot authorize RC2 because payload validation blocks it.
+         rc2 = make_release(apk_sha=self.apk_sha, state="APPROVED", candidate_id="RC2-QUARANTINED")
+@@ -253,13 +281,13 @@ class GovernanceTest(unittest.TestCase):
+         self.write_manifest([rel])
+         self.write_rules()
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("escapes injector base", str(cm.exception))
+ 
+     # ---------------------------------------------------------------- C: lifecycle / rule switch
+     def test_startup_audit_serve_verify_and_tamper(self):
+         self.setup_valid(state="CANDIDATE")
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        rules = self.rules_obj()
+         events = gov.AuditLog(self.audit).read_all()
+         self.assertEqual(events[0]["event"], "startup")
+         self.assertEqual(events[0]["loaded_candidate_id"], "TEST-CANDIDATE")
+@@ -278,7 +306,7 @@ class GovernanceTest(unittest.TestCase):
+ 
+     def test_open_fd_is_fixed_during_serve(self):
+         self.setup_valid()
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        rules = self.rules_obj()
+         va = rules.open_verified_for_serve({}, "app.example.test", "/download/a.apk")
+         original = va.file.read()
+         # Replace path after fd was opened/verified; fd must still see original bytes.
+@@ -312,7 +340,7 @@ class GovernanceTest(unittest.TestCase):
+         self.sign_auth(rel2, path=os.path.join(self.base, "auth", "TEST-2.authorization.json"))
+         self.write_rules(candidate_id="TEST-1", authorization_path="auth/TEST-1.authorization.json")
+         old_sha = sha(self.rules)
+-        running = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        running = self.rules_obj()
+         new_rules = os.path.join(self.base, "new_rules.json")
+         with open(new_rules, "w", encoding="utf-8") as f:
+             json.dump({"rules_version": "new-rules-2", "candidate_id": "TEST-2",
+@@ -323,13 +351,16 @@ class GovernanceTest(unittest.TestCase):
+                        "patch": []}, f)
+         with self.assertRaises(gov.GovernanceError):
+             gov.apply_rule_switch(self.manifest, self.rules, new_rules, "TEST-2",
+-                                  "tester", "WRONG-AUTH", "test", self.audit, self.pub)
++                                  "tester", "WRONG-AUTH", "test", self.audit, self.pub,
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
+         # valid authorization id but missing public key fails closed
+         with self.assertRaises(gov.GovernanceError):
+             gov.apply_rule_switch(self.manifest, self.rules, new_rules, "TEST-2",
+-                                  "tester", "AUTH-TEST-002", "test", self.audit, None)
++                                  "tester", "AUTH-TEST-002", "test", self.audit, None,
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
+         rec = gov.apply_rule_switch(self.manifest, self.rules, new_rules, "TEST-2",
+-                                    "tester", "AUTH-TEST-002", "explicit test switch", self.audit, self.pub)
++                                    "tester", "AUTH-TEST-002", "explicit test switch", self.audit, self.pub,
++                                    trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
+         self.assertEqual(rec["event"], "rule_change")
+         self.assertEqual(rec["old_rules_sha256"], old_sha)
+         self.assertEqual(rec["new_rules_sha256"], sha(self.rules))
+@@ -338,7 +369,7 @@ class GovernanceTest(unittest.TestCase):
+         self.assertTrue(os.path.exists(rec["backup_path"]))
+         self.assertEqual(running.candidate_id, "TEST-1")
+         self.assertEqual(running.verify_for_serve({}, "app.example.test", "/download/a.apk"), self.apk)
+-        restarted = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        restarted = self.rules_obj()
+         self.assertEqual(restarted.candidate_id, "TEST-2")
+         self.assertTrue(gov.AuditLog(self.audit).verify_chain())
+ 
+@@ -346,7 +377,7 @@ class GovernanceTest(unittest.TestCase):
+         self.setup_valid()
+         self.write_rules(patch=[{"host": "x.test", "file": "apk/test.apk"}])
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+ 
+     # ---------------------------------------------------------------- B: audit log concurrency / integrity
+     def test_single_process_consecutive_and_unique_ids(self):
+@@ -479,7 +510,7 @@ class GovernanceTest(unittest.TestCase):
+ 
+     def test_corrupt_audit_stops_serving(self):
+         self.setup_valid()
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++        rules = self.rules_obj()
+         with open(self.audit, "ab") as f:
+             f.write(b"corrupted")
+         with self.assertRaises(gov.GovernanceError):
+@@ -489,15 +520,30 @@ class GovernanceTest(unittest.TestCase):
+ 
+     def test_cli_verify_and_status_reject_bad_chain(self):
+         self.setup_valid()
++        srv, cfg = self.start_anchor()
+         env = dict(os.environ)
+-        r = subprocess.run([sys.executable, os.path.join(INJECTOR, "governance_cli.py"), "verify",
+-                            "--manifest", self.manifest, "--rules", self.rules,
+-                            "--authorization-pubkey", self.pub], capture_output=True, text=True, env=env)
++        cli = os.path.join(INJECTOR, "governance_cli.py")
++        # 007: missing mandatory trust policy / remote anchor flags must be rejected.
++        r_missing = subprocess.run([sys.executable, cli, "verify", "--manifest", self.manifest,
++                                    "--rules", self.rules, "--authorization-pubkey", self.pub,
++                                    "--audit", self.audit], capture_output=True, text=True, env=env)
++        self.assertNotEqual(r_missing.returncode, 0)
++        r = subprocess.run([sys.executable, cli, "verify", "--manifest", self.manifest, "--rules", self.rules,
++                            "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
++                            "--audit", self.audit, "--remote-anchor-config", cfg],
++                           capture_output=True, text=True, env=env)
+         self.assertEqual(r.returncode, 0, r.stderr)
+         self.assertIn("authorization_id", r.stdout)
+-        r2 = subprocess.run([sys.executable, os.path.join(INJECTOR, "governance_cli.py"), "verify",
+-                             "--manifest", self.manifest, "--rules", self.rules,
+-                             "--authorization-pubkey", "/nonexistent.pem"], capture_output=True, text=True, env=env)
++        self.assertIsNotNone(srv.head)
++        r_ok = subprocess.run([sys.executable, cli, "status", "--manifest", self.manifest,
++                               "--audit", self.audit, "--remote-anchor-config", cfg],
++                              capture_output=True, text=True, env=env)
++        self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
++        self.assertIn("remote_anchor", r_ok.stdout)
++        r2 = subprocess.run([sys.executable, cli, "verify", "--manifest", self.manifest, "--rules", self.rules,
++                             "--authorization-pubkey", "/nonexistent.pem", "--trust-policy", self.trust_policy,
++                             "--audit", self.audit, "--remote-anchor-config", cfg],
++                            capture_output=True, text=True, env=env)
+         self.assertNotEqual(r2.returncode, 0)
+ 
+     def test_authorization_tool_refuses_private_key_inside_injector(self):
+@@ -509,5 +555,59 @@ class GovernanceTest(unittest.TestCase):
+         self.assertFalse(os.path.exists(os.path.join(INJECTOR, "bad-private.pem")))
+ 
+ 
++    # ---------------------------------------------------------------- 007: mandatory policy/anchor + 24h expiry
++    def test_missing_trust_policy_rejected_at_startup(self):
++        self.setup_valid()
++        old = os.environ.pop("PROXY_TRUST_POLICY", None)
++        try:
++            with self.assertRaises(gov.GovernanceError) as cm:
++                self.rules_obj(trust_policy=None)
++            self.assertIn("trust policy", str(cm.exception).lower())
++        finally:
++            if old is not None:
++                os.environ["PROXY_TRUST_POLICY"] = old
++
++    def test_missing_remote_anchor_and_config_rejected_at_startup(self):
++        self.setup_valid()
++        old = os.environ.pop("PROXY_REMOTE_AUDIT_ANCHOR_CONFIG", None)
++        try:
++            with self.assertRaises(gov.GovernanceError) as cm:
++                self.rules_obj(anchor=None)
++            self.assertIn("remote audit anchor", str(cm.exception).lower())
++        finally:
++            if old is not None:
++                os.environ["PROXY_REMOTE_AUDIT_ANCHOR_CONFIG"] = old
++
++    def test_authorization_validity_over_24_hours_rejected(self):
++        rel = self.setup_valid()
++        now = _dt.datetime.now(_dt.timezone.utc)
++        cases = [("25h", now - _dt.timedelta(minutes=1), now + _dt.timedelta(hours=24, minutes=59)),
++                 ("24h+1s", now - _dt.timedelta(seconds=1), now + _dt.timedelta(hours=24))]
++        for name, a, e in cases:
++            self.sign_auth(rel, tamper_payload={
++                "authorized_at": a.strftime("%Y-%m-%dT%H:%M:%SZ"),
++                "expires_at": e.strftime("%Y-%m-%dT%H:%M:%SZ")})
++            with self.assertRaises(gov.GovernanceError) as cm:
++                self.rules_obj()
++            self.assertIn("exceeds maximum", str(cm.exception).lower())
++        # Exactly 24 hours remains accepted (and is rejected once expired).
++        a = now - _dt.timedelta(minutes=1)
++        self.sign_auth(rel, tamper_payload={
++            "authorized_at": a.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "expires_at": (a + _dt.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")})
++        self.assertEqual(self.rules_obj().verify_for_serve({}, "app.example.test", "/download/a.apk"), self.apk)
++
++    def test_manifest_policy_max_validity_cannot_exceed_24h(self):
++        rel = self.setup_valid()
++        manifest = {"schema_version": 1,
++                    "policy": {"authorization_max_validity_hours": 48},
++                    "releases": [rel]}
++        with open(self.manifest, "w", encoding="utf-8") as f:
++            json.dump(manifest, f)
++        with self.assertRaises(gov.GovernanceError) as cm:
++            self.rules_obj()
++        self.assertIn("exceeds 24", str(cm.exception))
++
++
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)
+\ No newline at end of file
+diff --git a/release-pipeline/tests/test_governance_006.py b/release-pipeline/tests/test_governance_006.py
+index dea2f21..ca99bf6 100644
+--- a/release-pipeline/tests/test_governance_006.py
++++ b/release-pipeline/tests/test_governance_006.py
+@@ -2,6 +2,7 @@
+ """006 tests: authorization expiry/bindings, production trust policy, remote audit anchor,
+ verify/startup decision audit, and fail-closed integration."""
+ import base64
++import datetime as _dt
+ import hashlib
+ import io
+ import json
+@@ -27,6 +28,7 @@ import proxy_server  # noqa: E402
+ import release_authorization as ra  # noqa: E402
+ import remote_audit_anchor as raa  # noqa: E402
+ import trust_policy as tp  # noqa: E402
++from local_https_anchor import LocalHttpsAnchor  # noqa: E402
+ 
+ 
+ def sha(path):
+@@ -75,10 +77,33 @@ class Governance006Test(unittest.TestCase):
+             f.write(self.key.public_key().public_bytes(serialization.Encoding.PEM,
+                                                        serialization.PublicFormat.SubjectPublicKeyInfo))
+         self.auth = os.path.join(self.base, "auth", "TEST-CANDIDATE.authorization.json")
++        self.trust_policy = os.path.join(self.base, "trust", "dev_policy.json")
++        with open(self.trust_policy, "w", encoding="utf-8") as f:
++            json.dump({"schema_version": 1, "mode": "DEV", "trust_root_status": "CONFIGURED",
++                       "anchor_key_fingerprint_sha256": ra.public_key_fingerprint(self.pub),
++                       "notes": "unit test DEV policy"}, f)
++        self._servers = []
++        self.anchor = raa.InMemoryWormAnchor()
+ 
+     def tearDown(self):
++        for srv in self._servers:
++            srv.close()
+         self.tmp.cleanup()
+ 
++    def rules_obj(self, pubkey="__default__", trust_policy="__default__", anchor="__default__"):
++        pk = self.pub if pubkey == "__default__" else pubkey
++        tp_path = self.trust_policy if trust_policy == "__default__" else trust_policy
++        anc = self.anchor if anchor == "__default__" else anchor
++        return proxy_server.Rules(self.rules, self.manifest, self.audit, pk,
++                                  trust_policy_path=tp_path, remote_anchor=anc)
++
++    def start_anchor(self):
++        srv = LocalHttpsAnchor(self.base)
++        self._servers.append(srv)
++        cfg = srv.write_config(os.path.join(self.base, "remote_anchor.json"))
++        os.environ["MG4X_TEST_ANCHOR_TOKEN"] = srv.token
++        return srv, cfg
++
+     def write_manifest(self, releases):
+         with open(self.manifest, "w", encoding="utf-8") as f:
+             json.dump({"schema_version": 1, "releases": releases}, f)
+@@ -97,7 +122,10 @@ class Governance006Test(unittest.TestCase):
+             json.dump(r, f)
+         return r
+ 
+-    def build_payload(self, release, expires_at="2099-12-31T23:59:59Z", omit=(), override=None):
++    def build_payload(self, release, expires_at=None, omit=(), override=None):
++        now = _dt.datetime.now(_dt.timezone.utc)
++        if expires_at is None:
++            expires_at = (now + _dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+         payload = {
+             "authorization_id": release["authorization_id"],
+             "candidate_id": release["candidate_id"],
+@@ -108,13 +136,16 @@ class Governance006Test(unittest.TestCase):
+             "git_commit": release["git_commit"],
+             "git_tag": release["git_tag"],
+             "signer_cert_sha256": release["signer_cert_sha256"].lower(),
+-            "authorized_at": "2026-12-25T00:00:00Z",
++            "authorized_at": (now - _dt.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "expires_at": expires_at,
+             "authorized_by": "unit-test-authority",
+             "purpose": "unit test only",
+         }
+         if override:
+             payload.update(override)
++            if "expires_at" in override and "authorized_at" not in override:
++                # Preserve a valid <=24h window when a test overrides only expires_at.
++                payload["authorized_at"] = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+         for k in omit:
+             payload.pop(k, None)
+         return payload
+@@ -129,7 +160,7 @@ class Governance006Test(unittest.TestCase):
+             json.dump(envelope, f, ensure_ascii=False, sort_keys=True)
+         return out
+ 
+-    def setup_valid(self, state="CANDIDATE", expires_at="2099-12-31T23:59:59Z", omit=()):
++    def setup_valid(self, state="CANDIDATE", expires_at=None, omit=()):
+         rel = make_release(apk_sha=self.apk_sha, state=state)
+         self.write_manifest([rel])
+         self.sign_payload(self.build_payload(rel, expires_at=expires_at, omit=omit))
+@@ -148,7 +179,7 @@ class Governance006Test(unittest.TestCase):
+             ra.verify_authorization_document(self.auth, self.pub)
+         self.assertIn("expired", str(cm.exception).lower())
+         with self.assertRaises(gov.GovernanceError) as cm2:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("expired", str(cm2.exception).lower())
+         report = gov.AuditLog(self.audit).verify_report()
+         self.assertTrue(report["valid"])
+@@ -161,13 +192,13 @@ class Governance006Test(unittest.TestCase):
+         self.sign_payload(self.build_payload(rel, omit=("expires_at",)))
+         self.write_rules()
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         # expires_at <= authorized_at rejected
+         bad = self.build_payload(rel, expires_at="2026-12-25T00:00:00Z",
+                                  override={"authorized_at": "2026-12-25T00:00:00Z"})
+         self.sign_payload(bad)
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("after authorized_at", str(cm.exception))
+ 
+     def test_nan_authorized_at_timezone_required(self):
+@@ -177,7 +208,7 @@ class Governance006Test(unittest.TestCase):
+         self.sign_payload(payload)
+         self.write_rules()
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         self.assertIn("timezone", str(cm.exception))
+ 
+     def test_identity_bindings_reject_mismatched_signed_authorization(self):
+@@ -197,7 +228,7 @@ class Governance006Test(unittest.TestCase):
+             with self.subTest(field=field):
+                 self.sign_payload(self.build_payload(rel, override={field: value}))
+                 with self.assertRaises(gov.GovernanceError):
+-                    proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++                    self.rules_obj()
+ 
+     # ---- production trust root policy
+     def test_repo_production_policy_is_not_configured_and_fails_closed(self):
+@@ -206,7 +237,7 @@ class Governance006Test(unittest.TestCase):
+             tp.validate_anchor(self.pub, policy)
+         self.setup_valid()
+         with self.assertRaises(gov.GovernanceError) as cm:
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub, trust_policy_path=policy)
++            self.rules_obj(trust_policy=policy)
+         self.assertIn("trust policy", str(cm.exception).lower())
+         self.assertIn("NOT_CONFIGURED", str(cm.exception))
+         report = gov.AuditLog(self.audit).verify_report()
+@@ -244,7 +275,7 @@ class Governance006Test(unittest.TestCase):
+         # Production callers (Rules) must reject simulated policy.
+         self.setup_valid()
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub, trust_policy_path=pol)
++            self.rules_obj(trust_policy=pol)
+ 
+     def test_dev_mode_policy_accepts_explicit_dev_anchor(self):
+         pol = os.path.join(self.base, "trust", "dev.json")
+@@ -256,7 +287,7 @@ class Governance006Test(unittest.TestCase):
+         self.assertEqual("DEV", out["mode"])
+         self.assertFalse(out["production_configured"])
+         self.setup_valid()
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub, trust_policy_path=pol)
++        rules = self.rules_obj(trust_policy=pol)
+         self.assertEqual(self.apk, rules.verify_for_serve({}, "app.example.test", "/download/a.apk"))
+ 
+     # ---- remote audit anchor
+@@ -349,8 +380,8 @@ class Governance006Test(unittest.TestCase):
+ 
+     def test_rules_with_remote_anchor_bootstraps_serves_anchors_and_fails_closed(self):
+         self.setup_valid()
+-        anchor = raa.InMemoryWormAnchor()
+-        rules = proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub, remote_anchor=anchor)
++        anchor = self.anchor
++        rules = self.rules_obj(anchor=anchor)
+         events = [e["event"] for e in gov.AuditLog(self.audit).read_all()]
+         self.assertEqual(["startup"], events)
+         self.assertEqual(anchor.head["seq"], 1)
+@@ -363,20 +394,23 @@ class Governance006Test(unittest.TestCase):
+         self.assertIn("remote audit anchor", str(cm.exception).lower())
+         # New startup while remote unavailable must fail closed and record startup_refused locally.
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub, remote_anchor=anchor)
++            self.rules_obj(anchor=anchor)
+         self.assertEqual("startup_refused", gov.AuditLog(self.audit).read_all()[-1]["event"])
+ 
+     # ---- CLI / startup decision audit
+     def test_cli_verify_records_verify_ok_and_verify_rejected(self):
+         rel = self.setup_valid()
+-        args = ["verify", "--manifest", self.manifest, "--rules", self.rules,
+-                "--authorization-pubkey", self.pub, "--audit", self.audit]
++        srv, cfg = self.start_anchor()
++        base_args = ["verify", "--manifest", self.manifest, "--rules", self.rules,
++                     "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
++                     "--audit", self.audit, "--remote-anchor-config", cfg]
+         out, err = io.StringIO(), io.StringIO()
+         with redirect_stdout(out), redirect_stderr(err):
+-            rc = governance_cli.main(args)
++            rc = governance_cli.main(base_args)
+         self.assertEqual(0, rc, err.getvalue())
+         events = [e["event"] for e in gov.AuditLog(self.audit).read_all()]
+         self.assertEqual(["verify_ok"], events)
++        self.assertEqual(srv.head["seq"], 1)
+         # break signature -> verify_rejected recorded
+         env = json.load(open(self.auth, encoding="utf-8"))
+         sig = bytearray(base64.b64decode(env["signature_b64"]))
+@@ -385,19 +419,79 @@ class Governance006Test(unittest.TestCase):
+         json.dump(env, open(self.auth, "w", encoding="utf-8"))
+         out, err = io.StringIO(), io.StringIO()
+         with redirect_stdout(out), redirect_stderr(err):
+-            rc = governance_cli.main(args)
++            rc = governance_cli.main(base_args)
+         self.assertEqual(2, rc)
+         events = [e["event"] for e in gov.AuditLog(self.audit).read_all()]
+         self.assertEqual(["verify_ok", "verify_rejected"], events)
+         self.assertTrue(gov.AuditLog(self.audit).verify_report()["valid"])
+ 
++    def test_cli_requires_trust_policy_and_remote_anchor(self):
++        self.setup_valid()
++        srv, cfg = self.start_anchor()
++        # Missing --trust-policy
++        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
++            with self.assertRaises(SystemExit):
++                governance_cli.main(["verify", "--manifest", self.manifest, "--rules", self.rules,
++                                     "--authorization-pubkey", self.pub, "--audit", self.audit,
++                                     "--remote-anchor-config", cfg])
++        # Missing --remote-anchor-config
++        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
++            with self.assertRaises(SystemExit):
++                governance_cli.main(["verify", "--manifest", self.manifest, "--rules", self.rules,
++                                     "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
++                                     "--audit", self.audit])
++        # Repo NOT_CONFIGURED anchor config must fail closed
++        repo_cfg = os.path.join(RP, "trust", "remote_audit_anchor.json")
++        out, err = io.StringIO(), io.StringIO()
++        with redirect_stdout(out), redirect_stderr(err):
++            rc = governance_cli.main(["verify", "--manifest", self.manifest, "--rules", self.rules,
++                                      "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
++                                      "--audit", self.audit, "--remote-anchor-config", repo_cfg])
++        self.assertEqual(2, rc)
++        # Missing anchor client for status also rejected by argparse
++        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
++            with self.assertRaises(SystemExit):
++                governance_cli.main(["status", "--manifest", self.manifest, "--audit", self.audit])
++
++    def test_validity_max_24h_enforced_by_api_and_governance(self):
++        rel = make_release(apk_sha=self.apk_sha)
++        now = _dt.datetime.now(_dt.timezone.utc)
++        auth_start = now - _dt.timedelta(minutes=1)
++        bad = self.build_payload(rel, override={
++            "authorized_at": auth_start.strftime("%Y-%m-%dT%H:%M:%SZ"),
++            "expires_at": (auth_start + _dt.timedelta(hours=24, seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")})
++        path = self.sign_payload(bad)
++        with self.assertRaises(ra.AuthorizationError) as cm:
++            ra.verify_authorization_document(path, self.pub)
++        self.assertIn("exceeds maximum", str(cm.exception).lower())
++        self.write_manifest([rel])
++        self.write_rules()
++        with self.assertRaises(gov.GovernanceError) as cm2:
++            self.rules_obj()
++        self.assertIn("exceeds maximum", str(cm2.exception).lower())
++
++    def test_missing_policy_or_anchor_rejected_at_governance_boundary(self):
++        self.setup_valid()
++        with self.assertRaises(gov.GovernanceError) as cm:
++            self.rules_obj(trust_policy=None)
++        self.assertIn("trust policy", str(cm.exception).lower())
++        with self.assertRaises(gov.GovernanceError) as cm2:
++            self.rules_obj(anchor=None)
++        self.assertIn("remote audit anchor", str(cm2.exception).lower())
++        with self.assertRaises(tp.TrustPolicyError):
++            tp.load_policy(None)
++        with self.assertRaises(raa.RemoteAnchorConfigError):
++            raa.load_remote_anchor_config(None)
++        with self.assertRaises(raa.RemoteAnchorConfigError):
++            raa.verify_local_against_remote(self.audit, None)
++
+     def test_rules_startup_refused_logged_on_bad_package_binding(self):
+         rel = make_release(apk_sha=self.apk_sha)
+         self.write_manifest([rel])
+         self.sign_payload(self.build_payload(rel, override={"package_name": "com.evil.fake"}))
+         self.write_rules()
+         with self.assertRaises(gov.GovernanceError):
+-            proxy_server.Rules(self.rules, self.manifest, self.audit, self.pub)
++            self.rules_obj()
+         events = gov.AuditLog(self.audit).read_all()
+         self.assertEqual("startup_refused", events[-1]["event"])
+         self.assertIn("package_name", events[-1]["reason"])
+diff --git a/release-pipeline/tests/windows_instance_validation_007.py b/release-pipeline/tests/windows_instance_validation_007.py
+new file mode 100644
+index 0000000..6005bdf
+--- /dev/null
++++ b/release-pipeline/tests/windows_instance_validation_007.py
+@@ -0,0 +1,599 @@
++#!/usr/bin/env python3
++"""Independent isolated Windows validation instance for the REMEDIATION 007 governed injector.
++
++NEVER writes to the field injector directory. Copies the runtime modules into a fresh isolated
++directory, creates a synthetic non-publishable APK, signs TEST-ONLY Ed25519 authorizations with
++keys stored outside the injector dir, and exercises the 007 fail-closed requirements:
++- trust policy mandatory at CLI and runtime startup (no legacy fallback)
++- remote audit anchor mandatory at CLI verify/status/apply-rules and runtime startup
++- 24-hour maximum authorization validity enforced and >24h rejected
++- all prior 006 binding/expiry/unknown-APK/replay/trust-policy checks retained
++- runtime Rules requires policy+anchor, anchors every verify/serve/refusal decision
++- field directory read-only hash snapshot unchanged before/after
++"""
++import argparse
++import base64
++import glob
++import hashlib
++import json
++import os
++import shutil
++import subprocess
++import sys
++from datetime import datetime, timedelta, timezone
++
++from cryptography.hazmat.primitives import serialization
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++
++
++def run(cmd, cwd=None, env=None):
++    p = subprocess.run(cmd, cwd=cwd, text=True, encoding="utf-8", errors="replace",
++                       capture_output=True, env=env)
++    return p.returncode, p.stdout, p.stderr
++
++
++def sha_file(path):
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for chunk in iter(lambda: f.read(65536), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def write_json(path, obj):
++    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
++    with open(path, "w", encoding="utf-8") as f:
++        json.dump(obj, f, ensure_ascii=False, indent=2)
++        f.write("\n")
++
++
++def read_json(path):
++    with open(path, "r", encoding="utf-8") as f:
++        return json.load(f)
++
++
++def utc_fmt(dt):
++    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--release-pipeline", required=True)
++    ap.add_argument("--instance", required=True)
++    ap.add_argument("--keys-outside", required=True)
++    args = ap.parse_args()
++
++    rp = os.path.realpath(args.release_pipeline)
++    inst = os.path.realpath(args.instance)
++    keys = os.path.realpath(args.keys_outside)
++    field = os.path.realpath(r"C:\Users\29436\MG4-APK-Injector")
++    if inst.lower() == field.lower() or inst.lower().startswith(field.lower() + os.sep):
++        raise SystemExit("refusing to write into the field injector directory")
++    if os.path.exists(inst):
++        raise SystemExit("instance directory already exists; use a fresh isolated directory")
++    os.makedirs(inst)
++    os.makedirs(keys)
++    inj = os.path.join(inst, "injector")
++    for d in (inj, "apk", "auth", "trust"):
++        os.makedirs(os.path.join(inst, d))
++    sys.path.insert(0, os.path.join(rp, "tests"))
++    from local_https_anchor import LocalHttpsAnchor  # noqa: E402
++
++    field_before = {}
++    if os.path.isdir(field):
++        for name in ("proxy_server.py", "store_rules.json", "proxy.log"):
++            fp = os.path.join(field, name)
++            if os.path.isfile(fp):
++                st = os.stat(fp)
++                field_before[name] = {"sha256": sha_file(fp), "size": st.st_size, "mtime_ns": st.st_mtime_ns}
++
++    src_inj = os.path.join(rp, "injector")
++    for name in ("governance.py", "governance_cli.py", "proxy_server.py", "release_authorization.py",
++                 "trust_policy.py", "remote_audit_anchor.py"):
++        shutil.copy2(os.path.join(src_inj, name), os.path.join(inj, name))
++    assert not any(n.endswith((".pem", ".key")) for n in os.listdir(inj)), "no key material in runtime dir"
++
++    sys.path.insert(0, inj)
++    import release_authorization as ra  # noqa: E402
++    import proxy_server as ps  # noqa: E402
++
++    py = sys.executable
++    auth_tool = os.path.join(rp, "tools", "authorize_release.py")
++    private_key = os.path.join(keys, "WIN-VALIDATION-007.private.pem")
++    public_key = os.path.join(inst, "trust", "WIN-VALIDATION-007.public.pem")
++    wrong_priv = os.path.join(keys, "WRONG.public-private.pem")
++    wrong_pub = os.path.join(keys, "WRONG.public.pem")
++    results = []
++    servers = []
++
++    def check(name, ok, detail=""):
++        results.append({"name": name, "ok": bool(ok), "detail": detail})
++        print(("PASS " if ok else "FAIL ") + name + ((" :: " + detail) if detail else ""))
++
++    def new_anchor(tag, token_env="MG4X_TEST_ANCHOR_TOKEN"):
++        adir = os.path.join(keys, "anchor-" + tag)
++        os.makedirs(adir, exist_ok=True)
++        srv = LocalHttpsAnchor(adir)
++        servers.append(srv)
++        cfg = srv.write_config(os.path.join(inst, "trust", "remote_anchor_%s.json" % tag),
++                               token_env=token_env)
++        os.environ[token_env] = srv.token
++        return srv, cfg
++
++    try:
++        rc, out, err = run([py, auth_tool, "generate-key", "--private-key", private_key,
++                            "--public-key", public_key])
++        check("generate_key_outside_injector", rc == 0 and os.path.exists(private_key) and os.path.exists(public_key),
++              (out or err).strip().replace("\n", " ")[:400])
++        rc2, _, _ = run([py, auth_tool, "generate-key", "--private-key", wrong_priv, "--public-key", wrong_pub])
++        check("wrong_key_generated", rc2 == 0)
++
++        apk = os.path.join(inst, "apk", "windows-validation-candidate.apk")
++        with open(apk, "wb") as f:
++            f.write(b"WIN007-SYNTHETIC-NON-PUBLISHABLE-APK-BYTES-" * 80)
++        apk_sha = sha_file(apk)
++        apk_size = os.path.getsize(apk)
++        candidate = {
++            "candidate_id": "WIN-VALIDATION-007", "state": "CANDIDATE",
++            "application_id": "com.mg4x.validation", "version_code": 20007,
++            "version_name": "2.0.0-win-validation-007", "git_commit": "a" * 40,
++            "git_tag": "win-validation-007", "source_archive": "unused-synthetic-validation.tar.gz",
++            "source_archive_sha256": "b" * 64, "build_log": "unused-build.log",
++            "build_env": "isolated Windows validation only; NOT a real APK",
++            "gradle_version": "8.2", "android_sdk": "platforms/android-33", "compile_sdk": 33,
++            "d8_r8_version": "synthetic", "apk_path": "apk/windows-validation-candidate.apk",
++            "apk_sha256": apk_sha, "signer_cert_sha256": "c" * 64,
++            "signer_subject": "CN=WIN-VALIDATION-007-TEST-ONLY", "abi_list": ["arm64-v8a"],
++            "native_libs": ["lib/arm64-v8a/libsynthetic.so"], "dependency_lock": "unused.lock",
++            "test_results": "unused-junit.txt", "independent_review": "unused-review.md",
++            "approved_by": "windows-validation-harness", "approved_at": "2026-12-25T00:00:00Z",
++            "authorization_id": "AUTH-WIN-VALIDATION-007",
++        }
++        manifest_path = os.path.join(inst, "release_manifest.json")
++        write_json(manifest_path, {
++            "schema_version": 1, "generated_utc": "2026-12-25T00:00:00Z",
++            "policy": {"require_signed_release_authorization": True,
++                       "authorization_max_validity_hours": 24,
++                       "authorization_payload_binds": ["authorization_id", "candidate_id", "apk_sha256",
++                           "package_name", "version_code", "version_name", "git_commit", "git_tag",
++                           "signer_cert_sha256", "authorized_at", "expires_at", "authorized_by", "purpose"],
++                       "trust_anchor_note": "TEST-ONLY validation public key in isolated instance"},
++            "releases": [candidate],
++        })
++
++        now = datetime.now(timezone.utc)
++        auth_path = os.path.join(inst, "auth", "WIN-VALIDATION-007.authorization.json")
++        rc, out, err = run([py, auth_tool, "sign", "--manifest", manifest_path,
++                            "--candidate", "WIN-VALIDATION-007",
++                            "--authorization-id", "AUTH-WIN-VALIDATION-007",
++                            "--authorized-by", "win-validation-authority",
++                            "--purpose", "isolated Windows 007 validation only",
++                            "--expires-at", utc_fmt(now + timedelta(hours=2)),
++                            "--private-key", private_key, "--out", auth_path])
++        check("sign_valid_candidate_authorization_with_expiry", rc == 0 and os.path.exists(auth_path),
++              (out or err).strip().replace("\n", " ")[:300])
++
++        dev_policy = os.path.join(inst, "trust", "dev_policy.json")
++        write_json(dev_policy, {"schema_version": 1, "mode": "DEV", "trust_root_status": "CONFIGURED",
++                                "anchor_key_fingerprint_sha256": ra.public_key_fingerprint(public_key),
++                                "notes": "isolated Windows 007 test only; DEV classification, not production"})
++        prod_policy = os.path.join(rp, "trust", "production_trust_policy.json")
++        repo_remote_cfg = os.path.join(rp, "trust", "remote_audit_anchor.json")
++        main_anchor, main_cfg = new_anchor("main")
++        rules_path = os.path.join(inst, "store_rules.json")
++        audit_path = os.path.join(inst, "injector_audit.jsonl")
++        rules = {
++            "rules_version": "win-validation-rules-1", "candidate_id": "WIN-VALIDATION-007",
++            "authorization_path": "auth/WIN-VALIDATION-007.authorization.json",
++            "apk_path": "apk/windows-validation-candidate.apk",
++            "apk_sha256": apk_sha, "apk_size": apk_size,
++            "serve": [{"host": "app.example.test", "path_prefix": "/download/",
++                       "path_suffix": ".apk", "file": "apk/windows-validation-candidate.apk"}],
++            "patch": [],
++        }
++        write_json(rules_path, rules)
++        cli = os.path.join(inj, "governance_cli.py")
++
++        def cli_verify(extra=None, audit=None, policy=dev_policy, cfg=main_cfg, pub=public_key, rules_arg=None):
++            cmd = [py, cli, "verify", "--manifest", manifest_path, "--rules", rules_arg or rules_path,
++                   "--authorization-pubkey", pub, "--audit", audit or audit_path]
++            if policy is not None:
++                cmd += ["--trust-policy", policy]
++            if cfg is not None:
++                cmd += ["--remote-anchor-config", cfg]
++            if extra:
++                cmd += extra
++            return run(cmd)
++
++        rc, out, err = cli_verify(policy=None)
++        check("cli_rejects_missing_trust_policy", rc != 0, (err or out).strip()[:300])
++        rc, out, err = cli_verify(cfg=None)
++        check("cli_rejects_missing_remote_anchor_config", rc != 0, (err or out).strip()[:300])
++
++        rc, out, err = cli_verify()
++        ok = rc == 0
++        detail = out or err
++        if ok:
++            try:
++                j = json.loads(out)
++                ok = (j.get("ok") is True and j.get("candidate_id") == "WIN-VALIDATION-007"
++                      and j.get("trust_policy_enforced") is True
++                      and j.get("remote_anchor_enforced") is True
++                      and main_anchor.head is not None and main_anchor.head["seq"] == 1)
++            except Exception:
++                ok = False
++        check("cli_verify_signed_candidate_with_policy_and_https_anchor", ok, detail.replace("\n", " ")[:400])
++
++        rc, out, err = run([py, auth_tool, "verify", "--manifest", manifest_path,
++                            "--candidate", "WIN-VALIDATION-007", "--authorization", auth_path,
++                            "--pubkey", public_key])
++        check("tool_verify_signed_candidate", rc == 0, (out or err).strip()[:300])
++
++        rc, out, err = cli_verify(pub=wrong_pub)
++        check("wrong_public_key_rejected_and_audited", rc != 0, (err or out).strip()[:300])
++
++        base_payload = read_json(auth_path)["payload"]
++
++        def make_auth(out_name, mutate=None, omit=()):
++            payload = dict(base_payload)
++            if mutate:
++                payload.update(mutate)
++            for k in omit:
++                payload.pop(k, None)
++            priv = serialization.load_pem_private_key(open(private_key, "rb").read(), password=None)
++            env = {"schema_version": 1, "algorithm": "Ed25519", "payload": payload,
++                   "signature_b64": base64.b64encode(priv.sign(ra.canonical_payload(payload))).decode("ascii")}
++            out_path = os.path.join(inst, "auth", out_name)
++            write_json(out_path, env)
++            return out_path
++
++        def rules_with_auth(tag, auth_name):
++            r = dict(rules); r["authorization_path"] = "auth/" + auth_name
++            p = os.path.join(inst, "store_rules.%s.json" % tag)
++            write_json(p, r)
++            return p
++
++        expired_auth = make_auth("expired.authorization.json", mutate={
++            "authorized_at": "2020-01-01T00:00:00Z", "expires_at": "2020-01-02T00:00:00Z"})
++        exp_rules_path = rules_with_auth("expired", "expired.authorization.json")
++        rc, out, err = cli_verify(rules_arg=exp_rules_path)
++        check("expired_authorization_rejected_and_audited",
++              rc != 0 and "expired" in (err or out).lower(), (err or out).strip()[:300])
++
++        over_auth = make_auth("over24h.authorization.json", mutate={
++            "authorized_at": utc_fmt(now - timedelta(minutes=1)),
++            "expires_at": utc_fmt(now + timedelta(hours=24, minutes=30))})
++        over_rules_path = rules_with_auth("over24h", "over24h.authorization.json")
++        head_before = dict(main_anchor.head or {})
++        rc, out, err = cli_verify(rules_arg=over_rules_path)
++        head_after = dict(main_anchor.head or {})
++        check("over_24h_authorization_rejected_and_rejection_anchored",
++              rc != 0 and "exceeds maximum" in (err or out).lower()
++              and head_after.get("seq", 0) == head_before.get("seq", 0) + 1,
++              (err or out).strip()[:300])
++
++        make_auth("missing-expires.authorization.json", omit=("expires_at",))
++        rc, out, err = cli_verify(rules_arg=rules_with_auth("missing-expires", "missing-expires.authorization.json"))
++        check("missing_expires_at_rejected", rc != 0, (err or out).strip()[:300])
++
++        bad_sig = make_auth("badsig.authorization.json")
++        env = read_json(bad_sig)
++        raw = bytearray(base64.b64decode(env["signature_b64"])); raw[0] ^= 0xFF
++        env["signature_b64"] = base64.b64encode(bytes(raw)).decode("ascii")
++        write_json(bad_sig, env)
++        rc, out, err = cli_verify(rules_arg=rules_with_auth("badsig", "badsig.authorization.json"))
++        check("tampered_signature_rejected", rc != 0, (err or out).strip()[:300])
++
++        mismatches = {"package_name": "com.attacker.fake", "version_code": 99999,
++                      "version_name": "9.9.9-fake", "git_commit": "f" * 40,
++                      "git_tag": "v-fake", "signer_cert_sha256": "e" * 64}
++        mismatch_failures = []
++        for field_name, value in mismatches.items():
++            make_auth("mismatch-%s.authorization.json" % field_name, mutate={field_name: value})
++            rc, out, err = cli_verify(rules_arg=rules_with_auth(
++                "mismatch-%s" % field_name, "mismatch-%s.authorization.json" % field_name))
++            if rc == 0:
++                mismatch_failures.append(field_name)
++        check("identity_binding_mismatches_rejected", not mismatch_failures, "accepted=%s" % mismatch_failures)
++
++        with open(apk, "rb") as f:
++            orig_apk = f.read()
++        with open(apk, "ab") as f:
++            f.write(b"TAMPER")
++        rc, out, err = cli_verify()
++        check("tampered_apk_rejected_and_audited", rc != 0, (err or out).strip()[:300])
++        with open(apk, "wb") as f:
++            f.write(orig_apk)
++
++        with open(apk, "ab") as f:
++            f.write(b"REPLACED-VERSION")
++        new_sha = sha_file(apk)
++        replay_candidate = dict(candidate); replay_candidate["apk_sha256"] = new_sha
++        replay_manifest = os.path.join(inst, "release_manifest.replay.json")
++        write_json(replay_manifest, {"schema_version": 1, "releases": [replay_candidate]})
++        replay_rules = dict(rules); replay_rules["apk_sha256"] = new_sha
++        replay_rules_path = os.path.join(inst, "store_rules.replay.json")
++        write_json(replay_rules_path, replay_rules)
++        rc, out, err = run([py, cli, "verify", "--manifest", replay_manifest, "--rules", replay_rules_path,
++                            "--authorization-pubkey", public_key, "--trust-policy", dev_policy,
++                            "--audit", audit_path, "--remote-anchor-config", main_cfg])
++        check("old_authorization_replay_after_apk_replacement_rejected", rc != 0, (err or out).strip()[:300])
++        with open(apk, "wb") as f:
++            f.write(orig_apk)
++
++        bad_rules = dict(rules); bad_rules["apk_sha256"] = "0" * 64
++        bad_rules_path = os.path.join(inst, "store_rules.tampered.json")
++        write_json(bad_rules_path, bad_rules)
++        rc, out, err = cli_verify(rules_arg=bad_rules_path)
++        check("tampered_rules_hash_rejected", rc != 0, (err or out).strip()[:300])
++
++        unknown = os.path.join(inst, "apk", "unknown-unlisted.apk")
++        with open(unknown, "wb") as f:
++            f.write(b"UNKNOWN-APK-NOT-IN-MANIFEST" * 100)
++        unknown_rules = dict(rules)
++        unknown_rules["apk_path"] = "apk/unknown-unlisted.apk"
++        unknown_rules["apk_sha256"] = sha_file(unknown)
++        unknown_rules["apk_size"] = os.path.getsize(unknown)
++        unknown_rules["serve"] = [{"host": "app.example.test", "path_prefix": "/download/",
++                                   "path_suffix": ".apk", "file": "apk/unknown-unlisted.apk"}]
++        unknown_rules_path = os.path.join(inst, "store_rules.unknown.json")
++        write_json(unknown_rules_path, unknown_rules)
++        rc, out, err = cli_verify(rules_arg=unknown_rules_path)
++        check("unknown_apk_default_rejected", rc != 0, (err or out).strip()[:300])
++
++        rc, out, err = cli_verify(rules_arg=rules_with_auth("unauth", "DOES-NOT-EXIST.json"))
++        check("missing_authorization_rejected_and_audited", rc != 0, (err or out).strip()[:300])
++
++        rc, out, err = cli_verify(policy=prod_policy)
++        check("production_trust_policy_not_configured_fails_closed",
++              rc != 0 and "NOT_CONFIGURED" in (err or out), (err or out).strip()[:300])
++
++        rc, out, err = cli_verify(cfg=repo_remote_cfg)
++        check("repo_remote_anchor_not_configured_fails_closed",
++              rc != 0 and "NOT_CONFIGURED" in (err or out), (err or out).strip()[:300])
++
++        # Rule switch requires remote anchor at CLI and publishes anchored rule_change.
++        rules_v2 = dict(rules); rules_v2["rules_version"] = "win-validation-rules-2"
++        rules_v2_path = os.path.join(inst, "store_rules.v2.json")
++        write_json(rules_v2_path, rules_v2)
++        rc_missing, out_m, err_m = run([py, cli, "apply-rules", "--manifest", manifest_path,
++                                        "--target-rules", rules_path, "--new-rules", rules_v2_path,
++                                        "--candidate", "WIN-VALIDATION-007", "--operator", "win-validation-agent",
++                                        "--authorization-id", "AUTH-WIN-VALIDATION-007",
++                                        "--reason", "missing anchor must fail", "--audit", audit_path,
++                                        "--authorization-pubkey", public_key, "--trust-policy", dev_policy])
++        check("apply_rules_without_remote_anchor_rejected", rc_missing != 0, (err_m or out_m).strip()[:300])
++        head_pre_switch = dict(main_anchor.head or {})
++        rc, out, err = run([py, cli, "apply-rules", "--manifest", manifest_path,
++                            "--target-rules", rules_path, "--new-rules", rules_v2_path,
++                            "--candidate", "WIN-VALIDATION-007", "--operator", "win-validation-agent",
++                            "--authorization-id", "AUTH-WIN-VALIDATION-007",
++                            "--reason", "isolated validation rule switch",
++                            "--audit", audit_path, "--authorization-pubkey", public_key,
++                            "--trust-policy", dev_policy, "--remote-anchor-config", main_cfg])
++        switch_ok = rc == 0
++        detail = (err or out).strip().replace("\n", " ")[:400]
++        if switch_ok:
++            try:
++                j = json.loads(out); ev = j.get("event", {})
++                switch_ok = (ev.get("event") == "rule_change" and ev.get("actor") == "win-validation-agent"
++                             and ev.get("old_rules_sha256") and ev.get("new_rules_sha256")
++                             and main_anchor.head["seq"] == head_pre_switch["seq"] + 1)
++            except Exception:
++                switch_ok = False
++        check("rule_switch_signed_backup_audit_actor_hashes_anchored", switch_ok, detail)
++        backups = glob.glob(os.path.join(inst, "store_rules.json.bak-governed-*"))
++        check("rule_switch_backup_created", len(backups) == 1, ",".join(os.path.basename(b) for b in backups))
++
++        def probe_rules(audit_p, extra_env=None, remove_env=(), code_tail=""):
++            envp = dict(os.environ)
++            envp["PROXY_TRUST_POLICY"] = dev_policy
++            envp["PROXY_REMOTE_AUDIT_ANCHOR_CONFIG"] = main_cfg
++            envp["MG4X_TEST_ANCHOR_TOKEN"] = main_anchor.token
++            for k in remove_env:
++                envp.pop(k, None)
++            if extra_env:
++                envp.update(extra_env)
++            return run([py, "-c", code_tail], env=envp)
++
++        # Startup refusals: missing trust policy (fresh audit+anchor)
++        srv_np, cfg_np = new_anchor("notpolicy")
++        probe_np = r'''
++import json, sys
++sys.path.insert(0, %r)
++import proxy_server, governance as gov
++msg = ""
++try:
++    proxy_server.Rules(%r, %r, %r, %r)
++except Exception as e:
++    msg = type(e).__name__ + ": " + str(e)
++recs = gov.AuditLog(%r).read_all()
++print(json.dumps({"error": msg, "last": recs[-1]["event"] if recs else None,
++                  "valid": gov.AuditLog(%r).verify_report()["valid"]}))
++''' % (inj, rules_path, manifest_path, os.path.join(inst, "audit_nopolicy.jsonl"), public_key,
++       os.path.join(inst, "audit_nopolicy.jsonl"), os.path.join(inst, "audit_nopolicy.jsonl"))
++        rc, out, err = probe_rules("", remove_env=("PROXY_TRUST_POLICY",),
++                                   extra_env={"PROXY_REMOTE_AUDIT_ANCHOR_CONFIG": cfg_np,
++                                              "MG4X_TEST_ANCHOR_TOKEN": srv_np.token}, code_tail=probe_np)
++        ok = rc == 0
++        if ok:
++            try:
++                j = json.loads(out)
++                ok = j["last"] == "startup_refused" and j["valid"] and "trust policy" in j["error"].lower()
++            except Exception:
++                ok = False
++        check("runtime_startup_requires_trust_policy", ok, (out or err).replace("\n", " ")[:400])
++
++        # Startup refusal: missing remote anchor config
++        probe_nr = probe_np.replace("audit_nopolicy.jsonl", "audit_noanchor.jsonl")
++        envp = dict(os.environ); envp["PROXY_TRUST_POLICY"] = dev_policy; envp.pop("PROXY_REMOTE_AUDIT_ANCHOR_CONFIG", None)
++        rc, out, err = run([py, "-c", probe_nr], env=envp)
++        ok = rc == 0
++        if ok:
++            try:
++                j = json.loads(out)
++                ok = j["last"] == "startup_refused" and j["valid"] and "remote audit anchor" in j["error"].lower()
++            except Exception:
++                ok = False
++        check("runtime_startup_requires_remote_anchor_config", ok, (out or err).replace("\n", " ")[:400])
++
++        # Runtime Rules success with dev policy + remote HTTPS anchor: startup, serve, open fd, tamper refusal.
++        probe_rt = r'''
++import json, sys, hashlib
++sys.path.insert(0, %r)
++import proxy_server
++r = proxy_server.Rules(%r, %r, %r, %r)
++p = r.verify_for_serve({}, 'app.example.test', '/download/a.apk')
++va = r.open_verified_for_serve({}, 'app.example.test', '/download/a.apk')
++data = va.file.read(); va.close()
++with open(%r, 'ab') as f: f.write(b'RUNTIME-TAMPER')
++refused = ''
++try:
++    r.verify_for_serve({}, 'app.example.test', '/download/a.apk')
++except Exception as e:
++    refused = type(e).__name__ + ': ' + str(e)
++print(json.dumps({'path': p, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
++                  'refused': refused}))
++''' % (inj, rules_path, manifest_path, audit_path, public_key, apk)
++        rc, out, err = run([py, "-c", probe_rt], env=dict(os.environ,
++            PROXY_TRUST_POLICY=dev_policy, PROXY_REMOTE_AUDIT_ANCHOR_CONFIG=main_cfg,
++            MG4X_TEST_ANCHOR_TOKEN=main_anchor.token))
++        ok = rc == 0
++        detail = (out or err).strip().replace("\n", " ")[:500]
++        try:
++            j = json.loads(out) if ok else {}
++            ok = (j.get("sha256") == apk_sha and j.get("bytes") == apk_size
++                  and "SHA-256 mismatch" in str(j.get("refused", "")))
++        except Exception:
++            ok = False
++        check("runtime_rules_with_policy_and_anchor_startup_serve_openfd_refused", ok, detail)
++        with open(apk, "wb") as f:
++            f.write(orig_apk)
++
++        # Runtime Rules: production policy NOT_CONFIGURED fails closed
++        probe_prod = probe_np.replace("audit_nopolicy.jsonl", "audit_prodpolicy.jsonl")
++        rc, out, err = run([py, "-c", probe_prod], env=dict(os.environ,
++            PROXY_TRUST_POLICY=prod_policy, PROXY_REMOTE_AUDIT_ANCHOR_CONFIG=main_cfg,
++            MG4X_TEST_ANCHOR_TOKEN=main_anchor.token))
++        ok = rc == 0
++        if ok:
++            try:
++                j = json.loads(out); ok = j["last"] == "startup_refused" and "NOT_CONFIGURED" in j["error"]
++            except Exception:
++                ok = False
++        check("runtime_production_policy_not_configured_refused", ok, (out or err).replace("\n", " ")[:400])
++
++        # Runtime anchor unavailable: serve refused and startup refused (fresh audit/anchor, then stop anchor)
++        srv_un, cfg_un = new_anchor("unavailable")
++        audit_un = os.path.join(inst, "audit_unavailable.jsonl")
++        os.environ["MG4X_TEST_ANCHOR_TOKEN"] = srv_un.token
++        r_un = ps.Rules(rules_path, manifest_path, audit_un, public_key,
++                        trust_policy_path=dev_policy, remote_anchor_config=cfg_un)
++        srv_un.close()
++        serve_err = ""
++        try:
++            r_un.verify_for_serve({}, "app.example.test", "/download/a.apk")
++        except Exception as e:
++            serve_err = type(e).__name__ + ": " + str(e)
++        startup_err = ""
++        try:
++            ps.Rules(rules_path, manifest_path, os.path.join(inst, "audit_unavailable_startup.jsonl"),
++                     public_key, trust_policy_path=dev_policy, remote_anchor_config=cfg_un)
++        except Exception as e:
++            startup_err = type(e).__name__ + ": " + str(e)
++        ok = ("remote audit anchor" in serve_err.lower() and "unavailable" in serve_err.lower()
++              and "remote audit anchor" in startup_err.lower())
++        check("runtime_anchor_unavailable_fails_serve_and_startup", ok,
++              ("serve=" + serve_err + " || startup=" + startup_err).replace("\n", " ")[:500])
++
++        # Startup with expired authorization fails closed and records startup_refused (fresh anchor+audit).
++        srv_exp, cfg_exp = new_anchor("expiredstart")
++        exp_audit = os.path.join(inst, "expired_startup_audit.jsonl")
++        probe2 = r'''
++import json, sys
++sys.path.insert(0, %r)
++import proxy_server, governance as gov
++msg = ""
++try:
++    proxy_server.Rules(%r, %r, %r, %r)
++except Exception as e:
++    msg = type(e).__name__ + ": " + str(e)
++recs = gov.AuditLog(%r).read_all()
++print(json.dumps({"error": msg, "last_event": recs[-1]["event"] if recs else None,
++                  "chain_valid": gov.AuditLog(%r).verify_report()["valid"]}))
++''' % (inj, exp_rules_path, manifest_path, exp_audit, public_key, exp_audit, exp_audit)
++        rc, out, err = run([py, "-c", probe2], env=dict(os.environ,
++            PROXY_TRUST_POLICY=dev_policy, PROXY_REMOTE_AUDIT_ANCHOR_CONFIG=cfg_exp,
++            MG4X_TEST_ANCHOR_TOKEN=srv_exp.token))
++        ok = rc == 0
++        detail = (out or err).strip().replace("\n", " ")[:400]
++        if ok:
++            try:
++                j = json.loads(out)
++                ok = (j.get("last_event") == "startup_refused" and j.get("chain_valid") is True
++                      and "expired" in (j.get("error") or "").lower())
++            except Exception:
++                ok = False
++        check("runtime_startup_expired_denied_and_startup_refused_audited", ok, detail)
++
++        rc, out, err = run([py, cli, "status", "--manifest", manifest_path, "--audit", audit_path,
++                            "--remote-anchor-config", main_cfg])
++        status_ok = rc == 0
++        if status_ok:
++            try:
++                j = json.loads(out)
++                status_ok = (j.get("chain_valid") is True and j.get("records", 0) >= 10
++                             and j.get("remote_anchor", {}).get("local") == j.get("remote_anchor", {}).get("remote"))
++            except Exception:
++                status_ok = False
++        check("audit_chain_and_remote_anchor_status_valid", status_ok, (out or err).replace("\n", " ")[:400])
++
++        events = [json.loads(line).get("event") for line in open(audit_path, encoding="utf-8") if line.strip()]
++        need = {"verify_ok", "verify_rejected", "rule_change", "startup", "serve_verified", "serve_refused"}
++        check("audit_records_each_decision_type", need.issubset(set(events)),
++              "missing=%s count=%d" % (sorted(need - set(events)), len(events)))
++        check("audit_rejected_count_matches_negative_cases",
++              events.count("verify_rejected") >= 12,
++              "verify_rejected=%d verify_ok=%d" % (events.count("verify_rejected"), events.count("verify_ok")))
++        report = None
++        rc_s, out_s, _ = run([py, cli, "status", "--manifest", manifest_path, "--audit", audit_path,
++                              "--remote-anchor-config", main_cfg])
++        if rc_s == 0:
++            try:
++                report = json.loads(out_s)
++            except Exception:
++                report = None
++        check("local_and_remote_anchor_heads_match_after_runtime_test",
++              bool(report and report.get("remote_anchor", {}).get("local") == report.get("remote_anchor", {}).get("remote") == main_anchor.head),
++              json.dumps({"status_head": (report or {}).get("remote_anchor"), "anchor": main_anchor.head}, sort_keys=True)[:400])
++
++        check("no_private_key_material_in_instance_injector",
++              not any(n.endswith((".pem", ".key")) for n in os.listdir(inj)), str(os.listdir(inj)))
++
++        field_after = {}
++        if os.path.isdir(field):
++            for name in ("proxy_server.py", "store_rules.json", "proxy.log"):
++                fp = os.path.join(field, name)
++                if os.path.isfile(fp):
++                    st = os.stat(fp)
++                    field_after[name] = {"sha256": sha_file(fp), "size": st.st_size, "mtime_ns": st.st_mtime_ns}
++        check("field_directory_unchanged_by_validation", field_before == field_after,
++              json.dumps({"before": field_before, "after": field_after}, sort_keys=True)[:500])
++    finally:
++        for s in servers:
++            try:
++                s.close()
++            except Exception:
++                pass
++
++    summary = {"instance": inst, "release_pipeline": rp, "checks": results,
++               "passed": sum(1 for r in results if r["ok"]),
++               "failed": sum(1 for r in results if not r["ok"])}
++    write_json(os.path.join(inst, "validation_summary_007.json"), summary)
++    print(json.dumps({"passed": summary["passed"], "failed": summary["failed"]}))
++    return 0 if summary["failed"] == 0 else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())

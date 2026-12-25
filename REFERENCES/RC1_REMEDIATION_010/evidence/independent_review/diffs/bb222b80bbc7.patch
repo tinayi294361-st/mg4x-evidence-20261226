@@ -1,0 +1,267 @@
+commit bb222b80bbc76429efd1296d6597e374cfde423f
+Author:     Doubao Lab <doubao-lab@local>
+AuthorDate: Sat Dec 26 01:27:23 2026 +0800
+Commit:     Doubao Lab <doubao-lab@local>
+CommitDate: Sat Dec 26 01:27:28 2026 +0800
+
+    fix(rc1-remediation-010): enforce production policy at governance CLI and rule-switch boundaries
+
+diff --git a/release-pipeline/injector/governance.py b/release-pipeline/injector/governance.py
+index 8dcff40..ced4542 100644
+--- a/release-pipeline/injector/governance.py
++++ b/release-pipeline/injector/governance.py
+@@ -614,7 +614,8 @@ def apply_rule_switch(manifest_path: str, target_rules_path: str, new_rules_path
+                       reason: str, audit_path: Optional[str] = None,
+                       authorization_pubkey: Optional[str] = None,
+                       trust_policy_path: Optional[str] = None,
+-                      remote_anchor=None) -> Dict[str, Any]:
++                      remote_anchor=None,
++                      require_production: bool = True) -> Dict[str, Any]:
+     """Explicit signed-authorized rule switch. Running proxy never hot-reloads.
+ 
+     The target rules file, local audit log and head anchor are committed together. If the
+@@ -632,7 +633,8 @@ def apply_rule_switch(manifest_path: str, target_rules_path: str, new_rules_path
+     new_rules = load_json(new_rules_path)
+     release, apk, auth_doc = validate_rules_authorized(
+         new_rules, manifest, candidate_id, base_dir, authorization_pubkey, verify_file=True,
+-        authorization_path=new_rules.get("authorization_path"), trust_policy_path=trust_policy_path)
++        authorization_path=new_rules.get("authorization_path"), trust_policy_path=trust_policy_path,
++        require_production=require_production)
+     if authorization_id != release.get("authorization_id") or authorization_id != auth_doc["payload"]["authorization_id"]:
+         raise GovernanceError("authorization_id does not match signed authorization")
+     audit = AuditLog(audit_path or (target_rules_path + ".audit.jsonl"))
+@@ -710,14 +712,16 @@ def apply_rule_switch(manifest_path: str, target_rules_path: str, new_rules_path
+ def startup_audit(rules_path: str, manifest_path: str, audit_path: str,
+                   actor: Optional[str] = None,
+                   authorization_pubkey: Optional[str] = None,
+-                  trust_policy_path: Optional[str] = None) -> Dict[str, Any]:
++                  trust_policy_path: Optional[str] = None,
++                  require_production: bool = True) -> Dict[str, Any]:
+     rules = load_json(rules_path)
+     manifest = load_manifest(manifest_path)
+     candidate_id = rules.get("candidate_id", "")
+     base = os.path.dirname(os.path.abspath(rules_path))
+     release, apk, auth_doc = validate_rules_authorized(
+         rules, manifest, candidate_id, base, authorization_pubkey, verify_file=True,
+-        authorization_path=rules.get("authorization_path"), trust_policy_path=trust_policy_path)
++        authorization_path=rules.get("authorization_path"), trust_policy_path=trust_policy_path,
++        require_production=require_production)
+     rec = AuditLog(audit_path).append(
+         "startup", actor or ("proxy:" + current_actor()),
+         process_loaded_rules_sha256=sha256_file(rules_path),
+diff --git a/release-pipeline/injector/governance_cli.py b/release-pipeline/injector/governance_cli.py
+index 414f4e8..11d903c 100644
+--- a/release-pipeline/injector/governance_cli.py
++++ b/release-pipeline/injector/governance_cli.py
+@@ -38,6 +38,8 @@ def main(argv=None):
+     v.add_argument("--trust-policy", required=True)
+     v.add_argument("--audit", required=True, help="audit log path to record verify_ok/verify_rejected decision")
+     v.add_argument("--remote-anchor-config", required=True)
++    v.add_argument("--allow-dev-runtime", action="store_true",
++                   help="test-only explicit opt-in for DEV trust policy; production must omit")
+ 
+     a = sub.add_parser("apply-rules")
+     a.add_argument("--manifest", required=True)
+@@ -51,6 +53,8 @@ def main(argv=None):
+     a.add_argument("--authorization-pubkey", required=True)
+     a.add_argument("--trust-policy", required=True)
+     a.add_argument("--remote-anchor-config", required=True)
++    a.add_argument("--allow-dev-runtime", action="store_true",
++                   help="test-only explicit opt-in for DEV trust policy; production must omit")
+ 
+     s = sub.add_parser("status")
+     s.add_argument("--manifest", required=True)
+@@ -74,7 +78,8 @@ def main(argv=None):
+                     rules, manifest, cid, os.path.dirname(os.path.abspath(args.rules)),
+                     args.authorization_pubkey, verify_file=True,
+                     authorization_path=rules.get("authorization_path"),
+-                    trust_policy_path=args.trust_policy)
++                    trust_policy_path=args.trust_policy,
++                    require_production=not args.allow_dev_runtime)
+                 _append_decision(
+                     args.audit, "verify_ok", actor,
+                     candidate_id=cid, apk_path=apk, apk_sha256=release["apk_sha256"],
+@@ -116,7 +121,8 @@ def main(argv=None):
+                                     args.candidate, args.operator, args.authorization_id,
+                                     args.reason, args.audit, args.authorization_pubkey,
+                                     trust_policy_path=args.trust_policy,
+-                                    remote_anchor=client)
++                                    remote_anchor=client,
++                                    require_production=not args.allow_dev_runtime)
+             print(json.dumps({"ok": True, "event": rec, "note": "restart proxy explicitly; no hot reload"}, indent=2))
+         elif args.cmd == "status":
+             report = AuditLog(args.audit).verify_report()
+diff --git a/release-pipeline/tests/test_governance.py b/release-pipeline/tests/test_governance.py
+index 102a644..3690f6b 100644
+--- a/release-pipeline/tests/test_governance.py
++++ b/release-pipeline/tests/test_governance.py
+@@ -371,15 +371,18 @@ class GovernanceTest(unittest.TestCase):
+         with self.assertRaises(gov.GovernanceError):
+             gov.apply_rule_switch(self.manifest, self.rules, new_rules, "TEST-2",
+                                   "tester", "WRONG-AUTH", "test", self.audit, self.pub,
+-                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor,
++                                  require_production=False)
+         # valid authorization id but missing public key fails closed
+         with self.assertRaises(gov.GovernanceError):
+             gov.apply_rule_switch(self.manifest, self.rules, new_rules, "TEST-2",
+                                   "tester", "AUTH-TEST-002", "test", self.audit, None,
+-                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor,
++                                  require_production=False)
+         rec = gov.apply_rule_switch(self.manifest, self.rules, new_rules, "TEST-2",
+                                     "tester", "AUTH-TEST-002", "explicit test switch", self.audit, self.pub,
+-                                    trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++                                    trust_policy_path=self.trust_policy, remote_anchor=self.anchor,
++                                    require_production=False)
+         self.assertEqual(rec["event"], "rule_change")
+         self.assertEqual(rec["old_rules_sha256"], old_sha)
+         self.assertEqual(rec["new_rules_sha256"], sha(self.rules))
+@@ -549,7 +552,8 @@ class GovernanceTest(unittest.TestCase):
+         self.assertNotEqual(r_missing.returncode, 0)
+         r = subprocess.run([sys.executable, cli, "verify", "--manifest", self.manifest, "--rules", self.rules,
+                             "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
+-                            "--audit", self.audit, "--remote-anchor-config", cfg],
++                            "--audit", self.audit, "--remote-anchor-config", cfg,
++                            "--allow-dev-runtime"],
+                            capture_output=True, text=True, env=env)
+         self.assertEqual(r.returncode, 0, r.stderr)
+         self.assertIn("authorization_id", r.stdout)
+@@ -561,7 +565,8 @@ class GovernanceTest(unittest.TestCase):
+         self.assertIn("remote_anchor", r_ok.stdout)
+         r2 = subprocess.run([sys.executable, cli, "verify", "--manifest", self.manifest, "--rules", self.rules,
+                              "--authorization-pubkey", "/nonexistent.pem", "--trust-policy", self.trust_policy,
+-                             "--audit", self.audit, "--remote-anchor-config", cfg],
++                             "--audit", self.audit, "--remote-anchor-config", cfg,
++                             "--allow-dev-runtime"],
+                             capture_output=True, text=True, env=env)
+         self.assertNotEqual(r2.returncode, 0)
+ 
+diff --git a/release-pipeline/tests/test_governance_006.py b/release-pipeline/tests/test_governance_006.py
+index 8687873..51b5a19 100644
+--- a/release-pipeline/tests/test_governance_006.py
++++ b/release-pipeline/tests/test_governance_006.py
+@@ -421,7 +421,7 @@ class Governance006Test(unittest.TestCase):
+         srv, cfg = self.start_anchor()
+         base_args = ["verify", "--manifest", self.manifest, "--rules", self.rules,
+                      "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
+-                     "--audit", self.audit, "--remote-anchor-config", cfg]
++                     "--audit", self.audit, "--remote-anchor-config", cfg, "--allow-dev-runtime"]
+         out, err = io.StringIO(), io.StringIO()
+         with redirect_stdout(out), redirect_stderr(err):
+             rc = governance_cli.main(base_args)
+@@ -464,7 +464,8 @@ class Governance006Test(unittest.TestCase):
+         with redirect_stdout(out), redirect_stderr(err):
+             rc = governance_cli.main(["verify", "--manifest", self.manifest, "--rules", self.rules,
+                                       "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
+-                                      "--audit", self.audit, "--remote-anchor-config", repo_cfg])
++                                      "--audit", self.audit, "--remote-anchor-config", repo_cfg,
++                                      "--allow-dev-runtime"])
+         self.assertEqual(2, rc)
+         # Missing anchor client for status also rejected by argparse
+         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+diff --git a/release-pipeline/tests/test_governance_010.py b/release-pipeline/tests/test_governance_010.py
+index 4f0a4c6..cc836dd 100644
+--- a/release-pipeline/tests/test_governance_010.py
++++ b/release-pipeline/tests/test_governance_010.py
+@@ -8,12 +8,14 @@
+ import base64
+ import datetime as _dt
+ import hashlib
++import io
+ import json
+ import os
+ import subprocess
+ import sys
+ import tempfile
+ import unittest
++from contextlib import redirect_stdout, redirect_stderr
+ 
+ from cryptography.hazmat.primitives import serialization
+ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+@@ -25,9 +27,11 @@ TOOLS = os.path.join(RP, "tools")
+ sys.path.insert(0, INJECTOR)
+ sys.path.insert(0, TOOLS)
+ import governance as gov  # noqa: E402
++import governance_cli  # noqa: E402
+ import proxy_server  # noqa: E402
+ import release_authorization as ra  # noqa: E402
+ import remote_audit_anchor as raa  # noqa: E402
++from local_https_anchor import LocalHttpsAnchor  # noqa: E402
+ 
+ 
+ def sha(path):
+@@ -99,8 +103,11 @@ class Governance010Test(unittest.TestCase):
+                        "anchor_key_fingerprint_sha256": ra.public_key_fingerprint(self.pub),
+                        "notes": "unit test DEV policy"}, f)
+         self.anchor = FlakyAnchor()
++        self._servers = []
+ 
+     def tearDown(self):
++        for srv in self._servers:
++            srv.close()
+         self.tmp.cleanup()
+ 
+     def default_rules(self, **over):
+@@ -187,6 +194,31 @@ class Governance010Test(unittest.TestCase):
+                 trust_policy_path=self.trust_policy, require_production=True)
+         self.assertIn("DEV trust policy is not accepted", str(cm.exception))
+ 
++    def test_cli_verify_and_rule_switch_require_production_by_default(self):
++        new_rules_path, new_rules = self._prepare_switch()
++        with self.assertRaises(gov.GovernanceError) as cm:
++            gov.apply_rule_switch(self.manifest, self.rules, new_rules_path, "TEST-2",
++                                  "tester", "AUTH-TEST-002", "dev policy must be rejected", self.audit, self.pub,
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++        self.assertIn("DEV trust policy is not accepted", str(cm.exception))
++        srv = LocalHttpsAnchor(self.base)
++        self._servers.append(srv)
++        cfg = srv.write_config(os.path.join(self.base, "remote_anchor.json"))
++        os.environ["MG4X_TEST_ANCHOR_TOKEN"] = srv.token
++        empty_audit = os.path.join(self.base, "empty_cli_audit.jsonl")
++        args = ["verify", "--manifest", self.manifest, "--rules", self.rules,
++                "--authorization-pubkey", self.pub, "--trust-policy", self.trust_policy,
++                "--audit", empty_audit, "--remote-anchor-config", cfg]
++        out, err = io.StringIO(), io.StringIO()
++        with redirect_stdout(out), redirect_stderr(err):
++            rc = governance_cli.main(args)
++        self.assertEqual(2, rc)
++        self.assertIn("DEV trust policy is not accepted", err.getvalue())
++        out, err = io.StringIO(), io.StringIO()
++        with redirect_stdout(out), redirect_stderr(err):
++            rc = governance_cli.main(args + ["--allow-dev-runtime"])
++        self.assertEqual(0, rc, err.getvalue())
++
+     # ---- defect 2: signed authorization binds rules/patch
+     def test_old_authorization_without_rules_binding_rejected(self):
+         rel = make_release(apk_sha=self.apk_sha)
+@@ -284,7 +316,8 @@ class Governance010Test(unittest.TestCase):
+         with self.assertRaises(gov.GovernanceError) as cm:
+             gov.apply_rule_switch(self.manifest, self.rules, new_rules_path, "TEST-2",
+                                   "tester", "AUTH-TEST-002", "remote outage test", self.audit, self.pub,
+-                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor,
++                                  require_production=False)
+         self.assertIn("rolled back", str(cm.exception))
+         self.assertEqual(read_bytes(self.rules), old_rules_bytes)
+         self.assertEqual(read_bytes(self.audit), old_audit_bytes)
+@@ -297,7 +330,8 @@ class Governance010Test(unittest.TestCase):
+         self.anchor.fail_publish = False
+         rec = gov.apply_rule_switch(self.manifest, self.rules, new_rules_path, "TEST-2",
+                                     "tester", "AUTH-TEST-002", "retry", self.audit, self.pub,
+-                                    trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++                                    trust_policy_path=self.trust_policy, remote_anchor=self.anchor,
++                                    require_production=False)
+         self.assertEqual(rec["event"], "rule_change")
+         self.assertEqual(self.anchor.head["seq"], rec["seq"])
+         self.assertEqual(self.anchor.head["record_sha256"], rec["record_sha256"])
+@@ -315,7 +349,8 @@ class Governance010Test(unittest.TestCase):
+         with self.assertRaises(gov.GovernanceError) as cm:
+             gov.apply_rule_switch(self.manifest, self.rules, new_rules_path, "TEST-2",
+                                   "tester", "AUTH-TEST-002", "tamper test", self.audit, self.pub,
+-                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor)
++                                  trust_policy_path=self.trust_policy, remote_anchor=self.anchor,
++                                  require_production=False)
+         self.assertIn("rules binding", str(cm.exception).lower())
+         self.assertEqual(read_bytes(self.rules), old_rules_bytes)
+         self.assertEqual(read_bytes(self.audit), old_audit_bytes)

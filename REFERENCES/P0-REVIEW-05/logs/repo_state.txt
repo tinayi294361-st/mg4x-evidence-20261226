@@ -1,0 +1,63 @@
+=== workspace: /home/user/Doubao/chats/38461970002679042/mg4x-appbridge ===
+--- current branch
+feature/mg4x-crash-sentinel-v1
+--- HEAD full sha
+91dbd41118e54dc0c3fb706395622184e315c915
+--- status --short --branch
+## feature/mg4x-crash-sentinel-v1
+?? IMPORT_MANIFEST.txt
+?? dist/
+?? evidence/
+--- status --porcelain=v1
+?? IMPORT_MANIFEST.txt
+?? dist/
+?? evidence/
+--- branches -vv
+* feature/mg4x-crash-sentinel-v1 91dbd41 feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+  review-04/integrated           25f47b3 test(review-04): shortcut entry routes via V1 bridge gate and blocks without context
+--- graph all
+* 25f47b3 (review-04/integrated) test(review-04): shortcut entry routes via V1 bridge gate and blocks without context
+* 7b29afe integrate B: Gradle-authoritative version parser/validator/tests; adapt verify_project to debug-only workflow
+* ced2479 integrate C: remove legacy keygen scripts, sanitized BUILDING, signing absence check (C workflow/gradle/gitignore already equivalent)
+* 672ade9 integrate A: OpenAppGate unified gate (PR2_OPEN_APP_GATE.diff)
+* 40393b6 baseline: PR2 remote-equivalent tree (PR2 head 48b98d1e2d671e7ba6d5d1d484ec0cf7d172cd92)
+* 91dbd41 (HEAD -> feature/mg4x-crash-sentinel-v1) feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+* c837813 baseline: upstream feature/mg4x-crash-sentinel-v1 @56d34c8a3803b6ede54a7476619966878e8b179f (87 files, blob-SHA verified)
+--- target commit exists/type
+commit
+--- target branch sha
+25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9
+--- target branch log reverse with parents
+40393b68707ea4fcfa5130eb220071de0113086c  baseline: PR2 remote-equivalent tree (PR2 head 48b98d1e2d671e7ba6d5d1d484ec0cf7d172cd92)
+672ade97df456240f467bc8df2797b6e2bd76397 40393b68707ea4fcfa5130eb220071de0113086c integrate A: OpenAppGate unified gate (PR2_OPEN_APP_GATE.diff)
+ced24793d8ae116dd04eeb8590c8aa5b71092b3c 672ade97df456240f467bc8df2797b6e2bd76397 integrate C: remove legacy keygen scripts, sanitized BUILDING, signing absence check (C workflow/gradle/gitignore already equivalent)
+7b29afebc5c00bef5ee07a78c2b3409201a54e9a ced24793d8ae116dd04eeb8590c8aa5b71092b3c integrate B: Gradle-authoritative version parser/validator/tests; adapt verify_project to debug-only workflow
+25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9 7b29afebc5c00bef5ee07a78c2b3409201a54e9a test(review-04): shortcut entry routes via V1 bridge gate and blocks without context
+--- target commit details
+commit 25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9
+parents 7b29afebc5c00bef5ee07a78c2b3409201a54e9a
+author_date 2026-12-26T00:27:14+08:00
+commit_date 2026-12-26T00:27:14+08:00
+subject test(review-04): shortcut entry routes via V1 bridge gate and blocks without context
+--- target branch commit count
+5
+--- target branch tree file count
+119
+--- target branch key-material path scan (names only)
+NONE
+--- original feature branch sha
+91dbd41118e54dc0c3fb706395622184e315c915
+--- original feature branch log
+91dbd41 feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+c837813 baseline: upstream feature/mg4x-crash-sentinel-v1 @56d34c8a3803b6ede54a7476619966878e8b179f (87 files, blob-SHA verified)
+--- tracked working tree diff vs HEAD (stat)
+--- tracked working tree diff exit
+diff_quiet_exit=0
+--- reflog refs (last 10)
+25f47b3 refs/heads/review-04/integrated@{2026-12-26 00:43:48 +0800}: fetch -q /home/user/.doubao/agent_mode/workspace/p0_review_04/integrated HEAD:refs/heads/review-04/integrated: storing ref
+91dbd41 refs/heads/feature/mg4x-crash-sentinel-v1@{2026-12-25 21:51:43 +0800}: commit (amend): feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+91dbd41 HEAD@{2026-12-25 21:51:43 +0800}: commit (amend): feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+de0d528 refs/heads/feature/mg4x-crash-sentinel-v1@{2026-12-25 21:51:37 +0800}: commit: feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+de0d528 HEAD@{2026-12-25 21:51:37 +0800}: commit: feat(phase1): fix Crash Sentinel build, add System Guard / Recovery Center / App Manager
+c837813 refs/heads/feature/mg4x-crash-sentinel-v1@{2026-12-25 21:27:09 +0800}: commit (initial): baseline: upstream feature/mg4x-crash-sentinel-v1 @56d34c8a3803b6ede54a7476619966878e8b179f (87 files, blob-SHA verified)
+c837813 HEAD@{2026-12-25 21:27:09 +0800}: commit (initial): baseline: upstream feature/mg4x-crash-sentinel-v1 @56d34c8a3803b6ede54a7476619966878e8b179f (87 files, blob-SHA verified)

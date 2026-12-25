@@ -1,0 +1,108 @@
+MG4X-APPBRIDGE-P0-REVIEW-05 审查摘要（纯文本）
+================================================
+核验时间：2026-12-26 00:43–00:58（Asia/Shanghai）
+仓库：/home/user/Doubao/chats/38461970002679042/mg4x-appbridge
+目标分支：review-04/integrated
+目标提交：25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9
+性质：只读核验 + 材料交付。未修改代码/分支，未切分支，未提交，未 Push/Merge/Tag/Release，未生成/读取/轮换密钥，未读取 P12 内容，未安装 APK，未操作实车。
+
+一、最终判定（A–G）
+A. 仓库状态：PASS
+   - review-04/integrated 存在，指向 25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9；对象类型 commit。
+   - 提交链 5 个提交，父链完全一致：
+     40393b68707ea4fcfa5130eb220071de0113086c (baseline PR2 remote-equivalent)
+     -> 672ade97df456240f467bc8df2797b6e2bd76397 (integrate A)
+     -> ced24793d8ae116dd04eeb8590c8aa5b71092b3c (integrate C)
+     -> 7b29afebc5c00bef5ee07a78c2b3409201a54e9a (integrate B)
+     -> 25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9 (test review-04 shortcut tests)
+   - 无额外未报告提交；目标树 119 文件，tree 9e30de4954a51177f4cd56a8d0379404a45958cd。
+   - 目标树/全历史路径名扫描：无 signing/、无 .p12/.jks/.keystore/.pem/.key。
+   - 原功能分支 feature/mg4x-crash-sentinel-v1 仍为 91dbd41118e54dc0c3fb706395622184e315c915，未修改。
+   - 附注：当前检出的是原功能分支（按要求未切换）；工作区有既有未跟踪项 IMPORT_MANIFEST.txt、dist/、evidence/；tracked 工作树干净（git diff --quiet HEAD 退出 0）。因此不是“整体严格 clean”，但目标分支/原分支 tracked 状态无异常。
+
+B. 交付材料完整性：PASS
+   - REVIEW-04 目录 78 个文件；指定 8 份材料均存在、非空、命名一致。
+     大小/SHA256：
+     P0_REVIEW_04_CODE_DIFFS.zip  82073 bytes  1943ff5fd04f850a7ce7cc8bdfb15f4d438650c71701f8c0d88844d4006350a1
+     P0_REVIEW_04_TEST_OUTPUTS.zip 81392 bytes 6a8a3943bce18d773f3c01c7c2946c27ee4684459bcdcb7ae5c7e4ddb24a1bda
+     SHA256SUMS.txt 9356 bytes 3da5126520520bcf27ee651b741a22cd45c9cbb7d85df4187c50432d44f92f1d
+     OPEN_APP_GATE_FINAL_TESTS.md 10380 bytes b9e28f7484027c4f956d6ca2695144767e02c5e373f00d0d573fe80ed7813bbf
+     CI_VERSION_FINAL_TESTS.md 5180 bytes b6dac6af0839ec83e3ac5709414976ef089027d0a406de8daa198e7a4a3dea45
+     P0_INTEGRATED_BUILD_VALIDATION.md 13364 bytes d4a7c2ca7d456188ae54c84f528a244c56e868f7925fbcf1468215603a58ecee
+     V2_SIGNING_DETAILS_E2E_PLAN.md 14736 bytes 4e4f9331151f1e5444843e2e6480dd4791a24950df0faac66565293be98b8abc
+     PR3_SIGNING_CLEANUP_PLAN.md 6793 bytes 9342d0dea4553da9dea2209a1ca99b86695d30da76fb49fbf3c67b9f41f8cafa
+   - CODE_DIFFS.zip：testzip=None，16 entries（14 文件 + 2 目录），无重复 entry，CRC 全成功；内容与磁盘完全一致。
+   - TEST_OUTPUTS.zip：testzip=None，71 entries（63 文件 + 8 目录），无重复 entry，CRC 全成功；与 evidence/ 63 文件集合完全一致。
+   - 差异包与目标分支真实 Git diff 逐字节一致：
+     01_A: baseline->672ade9 = d1b6f4cd...
+     02_C: 672ade9->ced2479 = 80e92d9e...
+     03_B: ced2479->7b29afe = c86b5b76...
+     04_REVIEW04_SHORTCUT_TESTS: 7b29afe->25f47b3 = 6580030d...
+     FULL: 40393b6->25f47b3 = eee9032d...
+   - SHA256SUMS.txt：77 行/77 条，无非法格式、无重复、无缺失、无哈希不一致；磁盘文件（除清单自身）与清单集合完全相等；覆盖全部 8 份材料。
+   - 4 份报告（P0_INTEGRATED_BUILD_VALIDATION / OPEN_APP_GATE_FINAL_TESTS / CI_VERSION_FINAL_TESTS / P0_REVIEW_04_FINAL_REPORT）引用目标 SHA 25f47b31... 一致；V2 计划与 PR3 计划未嵌入整合 SHA，无冲突。
+
+C. 测试证据真实性：PASS（含追溯限制）
+   - 执行工作树 /home/user/.doubao/agent_mode/workspace/p0_review_04/integrated，HEAD=25f47b3...，tree=9e30de49... 与目标分支 tree 一致。
+   - 环境：JDK Temurin 17.0.21.1+2，Gradle 8.2，Kotlin 1.8.20，ANDROID_HOME=/home/user/tools/android-sdk，compileSdk 33/minSdk 30/targetSdk 33，Robolectric 4.11.1。
+   - 全量 Gradle：160 tests / 0 fail / 0 error / 0 skip（19 个 XML），BUILD SUCCESSFUL 1m44s，exit 0；日志 gradle_full_unit_tests.log。
+   - 定向 1：15（OpenAppGateTest 11 + LaunchCoordinatorTest 4），exit 0，38s，XML junit-targeted-01。
+   - 定向 2：13（OpenAppEntryGateTest 6 + OpenAppArchitectureTest 7），exit 0，39s，XML junit-targeted-02。
+   - 定向 3：35（TaskEngineTest 22 + TaskValidatorTest 5 + SecureBridgeRequestGateTest 7 + OpenAppEntryGateTest 1 方法），exit 0，37s，XML junit-targeted-03。
+   - 定向 4：20（CallerVerifierTest 5 + CallerPolicyTest 7 + SecureBridgeRequestGateTest 7 + OpenAppEntryGateTest 1 方法），exit 0，39s，XML junit-targeted-04。
+   - Node 版本测试 13 tests / 13 pass / 0 fail，exit 0；read-version 输出 version_name=1.2.2/version_code=6 exit 0；version-check 输出 ok:true/mode:debug-only exit 0。
+   - verify_project.mjs：TOTAL 195 FAILED 0 FILES 119，exit 0（静态检查，不是运行测试）。
+   - Debug 构建：BUILD SUCCESSFUL 47s exit 0；APK 11,907,652 bytes；SHA256 454f0bfa7b84f04a4948c0649b355cea7de084f64bb7b9b8a84b4505f0ee4279；证书 DN CN=Android Debug，证书 SHA256 148a7a04949ddc82c3094f8961a29114333cf01dc12fc87ff203876e1bd5f786；本轮复核一致。
+   - Release 无凭据：exit 1（预期），BUILD FAILED 1m50s；提示缺少 KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD；release 目录文件数 0；release_apk_absence.txt 0 bytes（有意为空证据）。
+   - 密钥路径扫描（scan_08）：tracked_key_material_match_count=0；legacy scripts 与 signing/appbridge-release.p12 在整合树 ABSENT；历史路径 NONE。
+   - 工作流权限扫描（scan_09）：唯一 workflow android-ci.yml；permissions: contents: read；contents: write/write-all/assembleRelease/action-gh-release/secrets./PRIVATE KEY/p12/jks 均 NONE。
+   - 生产调用路径扫描（scan_10）：生产 LaunchCoordinator.submit NONE；performApprovedLaunch 仅 OpenAppGate.kt:184；LaunchEngine.launch 仅 LaunchCoordinator.kt:70；startActivity 唯一目标启动为 LaunchEngine.kt:131。
+   - 时间对应：提交时间 2026-12-26T00:27:14+08:00；Node 日志 00:27:18；verify 00:27:19；全量 XML 16:28:58–16:29:09Z（00:28:58–00:29:09+08）；定向 XML 16:29:57–16:32:13Z；Debug 00:33:06；Release 00:35:02；扫描 00:35:09–00:35:22。全部晚于提交。
+   - 追溯限制：所有 Gradle 测试是 JVM/Robolectric 模拟（部分 @Config(sdk=[30])），不是真 Android 11 运行测试；scan_08/09/10 原日志未记录命令行/环境/退出码；原始日志未内嵌 commit SHA（靠工作树 tree 一致 + 时间线 + integration_shas.txt 归因）；Node 日志未打印 Node 版本。
+
+D. OPEN_APP 调用链证据：PASS（仅静态代码证据）
+   - 四入口：
+     1) bridge/BridgeLaunchActivity.kt onCreate L18–42：L23 caller，L25–29 OpenAppGateRuntime.get(...).request(...)。
+     2) bridge/SecureBridgeActivity.kt onCreate L74–165：L92 CallerVerifier.identify，L93 CapabilityPermissionRegistry.find，L95 SecureBridgeRequestGate.evaluate，L116–121 Operation.OPEN_APP -> OpenAppGateRuntime...request。
+     3) ui/MainActivity.kt L69–70 adapter onLaunch -> launchApp L164–180 -> L165 InternalUiOpenApp.request。
+     4) ui/SettingsActivity.kt L63–64 按钮 -> launchTarget L77–92 -> L80 InternalUiOpenApp.request。
+   - InternalUiOpenApp.kt L11–18：L13 调 OpenAppGateRuntime.request，callingPackage=appContext.packageName。
+   - 快捷方式：ShortcutPublisher.kt L24–28 指向 BridgeLaunchActivity 并带 EXTRA_SOURCE="shortcut"；L37 setDynamicShortcuts；走 V1 入口进统一门禁。无静态 shortcuts.xml 或其他直达。
+   - OpenAppGate.kt：L17 状态 ALLOWED/BLOCKED/DENIED；L55–73 noTrustedProvider 返回 BLOCKED/VEHICLE_CONTEXT_UNVERIFIED；L176 类默认 provider=null/trustedSourceId=null；L205–290 request：L223 CallerVerifier，L229 fetchVehicleContext，L253–268 审计失败 fail-closed，L270–278 launcher；L397–405 OpenAppGateRuntime 生产不注入 provider。
+   - LaunchCoordinator.submit：生产代码出现 0 处；仅测试字符串断言（OpenAppArchitectureTest.kt:44）、tools/verify_project.mjs:210/212 禁用检查、历史 docs 提及。
+   - 执行链：OpenAppGate.kt:183–193 默认 launcher -> L184 LaunchCoordinator.performApprovedLaunch（唯一生产调用）；LaunchCoordinator.kt:42–80（L58 CallerVerifier，L66 LaunchEngine.inspect，L70 LaunchEngine.launch）；LaunchEngine.kt:131 context.startActivity(check.intent) 唯一目标启动。
+   - LaunchEngine.inspect 调用点：KnownTargets.kt:42、LaunchCoordinator.kt:66、AndroidTaskExecutionAdapter.kt:25；LaunchEngine.launch 仅 LaunchCoordinator.kt:70。
+   - 其他 startActivity 共 6 处（DiagnosticsActivity:125 设置、DiagnosticsExport:36 分享、MainActivity:101 本应用设置、RecoveryCenterActivity:158/160 恢复/系统设置、SettingsActivity:50 分享），均非目标应用启动。
+   - CHECK_APP：SecureBridgeActivity L122–161 -> TaskEngineRuntime（L129）+ Task(...CHECK_APP) -> L145 engine.submit -> L149 engine.run -> AndroidTaskExecutionAdapter L17–48，L25 LaunchEngine.inspect，OK 返回 CHECKED；TaskEngine.kt:47 对 OPEN_APP 步骤直接返回 noTrustedProvider().reason（忽略 confirmedSafeContext）；TaskValidator 只允许 OPEN_APP/CHECK_APP；无启动目标路径。
+   - 静态结论：未发现生产绕过路径。注意这只是静态证据，未动态运行入口。
+
+E. SigningDetails 缺口：BLOCKED
+   - 实现：CallerVerifier.kt L61–78 identify；L81–86 hasSigningCertificate 调 pm.hasSigningCertificate(packageName, bytes, CERT_INPUT_SHA256) fail-closed；L89–101 certificateSha256 从 GET_SIGNING_CERTIFICATES 的 signingInfo.apkContentsSigners?.firstOrNull() ?: signingCertificateHistory?.lastOrNull() 取证书做 SHA-256；CallerPolicy.kt L23–44；SecureBridgeRequestGate.kt L25–55 校验验证状态/grant/证书一致/RequestValidator/PermissionPolicy/仅 OPEN_APP 与 CHECK_APP。
+   - 覆盖：REVIEW-04 test_04 共 20 项 JVM/Robolectric 测试通过；Robolectric 4.11.1 SDK30 缺 android.content.pm.SigningDetails；无 androidTest/instrumentation 文件。
+   - 缺口：真实 Android 11 SigningInfo/SigningDetails/hasSigningCertificate 正反例 E2E 未执行；未启动模拟器、未安装夹具 APK；Debug APK 为 CN=Android Debug，不能代替生产身份。
+   - 可执行方法：Android 11 AVD mg4x_api30（或干净 API30 设备，不用实车）+ 库外测试夹具 APK（trusted 证书A / rogue 证书B / target 探针）+ 通过 startActivityForResult 发起 V2 Intent + 注入 Debug 私有受信清单/授权；8 个用例（正例进统一门禁仍 BLOCKED/VEHICLE_CONTEXT_UNVERIFIED 且不启动目标；未受信/证书不匹配/授权不匹配/缺授权/过期均拒绝且不启动；CHECK_APP 只读 CHECKED/OK 不启动目标；重复 requestId 可选），保存 last_result.txt、logcat、证书摘要、版本信息，结束后清模拟器数据。禁止关闭签名检查、伪造 SigningDetails、使用生产身份或降低校验标准。详见 P0_REVIEW_05_SIGNING_GAPS.md。
+
+F. P12 远端状态：FAIL（治理未闭环；元数据核验完成）
+   - 2026-12-26 00:52:31 +08 只读 GitHub MCP 查询：
+     PR #3 open/draft，head feature/mg4x-crash-sentinel-v1 = fafbad82bcdd9aa2c8297990fc58bdea5b17e6cd；base main = 587d04834297e35262a379e3716561348e69cc41；changed_files=35。
+     refs/pull/3/head 下 signing/ 元数据：signing/appbridge-release.p12，type=file，size=2702，blob SHA 40b2ddd379bdb278930fd52f04c179660fb6b471 → tracked。
+     补充：ref main 下 signing/ 也返回同一文件、同一 size 2702、同一 blob SHA 40b2ddd379bdb278930fd52f04c179660fb6b471 → main 也 tracked。
+   - 本地 review-04/integrated 树及全历史路径扫描无 signing/；本地原功能分支工作区未读取、未触碰 signing 内容。
+   - 本轮未读取/打印/复制/上传 P12 内容；未删除、未 Push。
+   - 清理前置信息：需单独显式授权；删除前核对路径/2702/blob SHA；仅用 --no-checkout --filter=blob:none 和 tree/index 元数据操作（或 GitHub API 删路径），禁止 git show/cat-file/checkout 触及 blob；必须同时覆盖 main 与 PR #3 分支（不能只删 PR3）；删除后核验新 tree 无 signing/ 且 diff 仅 D signing/appbridge-release.p12；历史仍残留该 blob，旧签名身份视为已泄露、禁止使用，历史重写/密钥轮换另案授权。
+
+G. 是否具备进入 ChatGPT 第二轮代码审查的条件：PASS（是）
+   - 7 份 REVIEW-05 交付文件 + 纯文本摘要 + 原始只读日志/元数据证据已就绪。
+   - 可进入第二轮代码审查，但：P0 未关闭；不批准合并/发布/实车安装；E/F 未闭环；GitHub Actions 仍 BLOCKED；独立审查与实车验证未执行；review-04/integrated 保持冻结。
+
+二、证据分类
+- 本轮实际执行：只读仓库/材料/ZIP/哈希/diff/日志/XML/APK 证书检查；只读代码路径扫描；GitHub MCP 只读元数据查询；写入 REVIEW-05 交付文件。
+- 历史归档（REVIEW-04）：Gradle 160、定向 15/13/35/20、Node 13/13、verify 195 PASS/0 FAIL、Debug 构建、Release fail-closed、三项扫描；本轮核验原始输出但未重跑。
+- 模拟测试：全部 Gradle 单测为 JVM/Robolectric 仿真，不是真实 Android 11。
+- 本轮自动化测试：无新增产品测试/构建；仅有只读完整性与哈希脚本。
+- 未测试：真实 SigningDetails E2E、模拟器/真机动态入口测试、实车安装、Actions job 步骤复现、P12 删除/历史清理、ChatGPT 第二轮审查本身。
+- BLOCKED：GitHub Actions runner/job/steps/日志缺失（PR#3 check run 160134167895 build failure, 2026-12-25T14:13:45–52Z，payload 无 runner/job/steps/logs 字段）；真实 Android 11 SigningDetails E2E 未执行；P12 删除本轮禁止写操作。
+
+三、附加说明
+- Actions PR 正文提到 runner_id=0/空 runner_name/steps=[]/无 artifacts，但本轮 MCP check-runs payload 未返回这些字段，不将其视为已独立核验事实，不推测根因。
+- 当前阶段停止，等待人工审查。

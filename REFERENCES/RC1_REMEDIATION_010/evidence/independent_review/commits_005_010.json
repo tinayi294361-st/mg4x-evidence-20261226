@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "range": "a2c9d11..bb222b8",
+  "commits": [
+    {
+      "commit": "d2d496c62e7e53bcc60aa769e40d3b454fa8e366",
+      "parents": [
+        "a2c9d116bcb1db82dac34e384aa36ee001726758"
+      ],
+      "date": "2026-12-25T23:01:21+08:00",
+      "subject": "fix(rc1-remediation-005): signed release auth, concurrent audit chain, real-model evidence, endpoint redaction, sherpa lifecycle and ABI fail-closed",
+      "stat": ".../mg4x/copilot/asr/AndroidSherpaAsrEngine.java   |  17 +-\n .../com/mg4x/copilot/asr/AndroidSherpaBackend.java |  18 +-\n .../java/com/mg4x/copilot/gateway/AiResponse.java  |  28 +-\n .../com/mg4x/copilot/gateway/EndpointPolicy.java   |  32 ++\n .../com/mg4x/copilot/gateway/GatewayConfig.java    |   4 +-\n .../com/mg4x/copilot/gateway/GatewayTransport.java |  47 +-\n .../copilot/gateway/OpenAiCompatAiGateway.java     |  81 +++-\n .../copilot/gateway/OpenAiCompatTransport.java     |  47 +-\n .../java/com/mg4x/copilot/gateway/Redaction.java   |   2 +\n .../java/com/mg4x/copilot/CopilotCoreTest.java     |  10 +-\n .../mg4x/copilot/gateway/GatewaySecurityTest.java  |  78 ++++\n release-pipeline/injector/governance.py            | 518 ++++++++++++++++-----\n release-pipeline/injector/governance_cli.py        |  27 +-\n release-pipeline/injector/proxy_server.py          | 193 +++++---\n release-pipeline/injector/release_authorization.py | 199 ++++++++\n release-pipeline/manifest/release_manifest.json    |   9 +-\n release-pipeline/tests/test_governance.py          | 458 +++++++++++++++---\n .../tests/windows_instance_validation.py           | 340 ++++++++++++++\n release-pipeline/tools/authorize_release.py        | 155 ++++++\n release-pipeline/trust/README.md                   |  16 +\n .../trust/release_authorization_public_DEV_005.pem |   3 +\n test-results/junit-voice-core-all.txt              |  48 +-\n test-results/voice-core-summary.json               |  13 +-\n .../java/com/mg4x/voice/core/asr/AbiPolicy.java    |  49 +-\n .../mg4x/voice/core/asr/SherpaLifecycleEngine.java | 194 ++++++--\n .../voice/core/dialogue/OpenAiCompatClient.java    |  56 ++-\n .../voice/core/asr/SherpaLifecycleEngineTest.java  | 203 +++++++-\n 27 files changed, 2451 insertions(+), 394 deletions(-)",
+      "files": [
+        "android-app/src/main/java/com/mg4x/copilot/asr/AndroidSherpaAsrEngine.java",
+        "android-app/src/main/java/com/mg4x/copilot/asr/AndroidSherpaBackend.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/AiResponse.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/EndpointPolicy.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/GatewayConfig.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/GatewayTransport.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/OpenAiCompatAiGateway.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/OpenAiCompatTransport.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/Redaction.java",
+        "copilot-core/src/test/java/com/mg4x/copilot/CopilotCoreTest.java",
+        "copilot-core/src/test/java/com/mg4x/copilot/gateway/GatewaySecurityTest.java",
+        "release-pipeline/injector/governance.py",
+        "release-pipeline/injector/governance_cli.py",
+        "release-pipeline/injector/proxy_server.py",
+        "release-pipeline/injector/release_authorization.py",
+        "release-pipeline/manifest/release_manifest.json",
+        "release-pipeline/tests/test_governance.py",
+        "release-pipeline/tests/windows_instance_validation.py",
+        "release-pipeline/tools/authorize_release.py",
+        "release-pipeline/trust/README.md",
+        "release-pipeline/trust/release_authorization_public_DEV_005.pem",
+        "test-results/junit-voice-core-all.txt",
+        "test-results/voice-core-summary.json",
+        "voice-core/src/main/java/com/mg4x/voice/core/asr/AbiPolicy.java",
+        "voice-core/src/main/java/com/mg4x/voice/core/asr/SherpaLifecycleEngine.java",
+        "voice-core/src/main/java/com/mg4x/voice/core/dialogue/OpenAiCompatClient.java",
+        "voice-core/src/test/java/com/mg4x/voice/core/asr/SherpaLifecycleEngineTest.java"
+      ]
+    },
+    {
+      "commit": "d6ca691777ab4d3473bfdbdf3ba72290a808de6f",
+      "parents": [
+        "d2d496c62e7e53bcc60aa769e40d3b454fa8e366"
+      ],
+      "date": "2026-12-25T23:23:41+08:00",
+      "subject": "fix(rc1-remediation-006): release governance closure - authorization expiry, trust policy, remote audit anchor, 16KB/signing CI, AiResponse verified-real factory",
+      "stat": ".../java/com/mg4x/copilot/gateway/AiResponse.java  |  67 ++-\n .../copilot/gateway/OpenAiCompatAiGateway.java     |   5 +-\n .../java/com/mg4x/copilot/CopilotCoreTest.java     |   4 +-\n .../mg4x/copilot/gateway/GatewaySecurityTest.java  |  39 ++\n release-pipeline/ci/release_006_pipeline.py        | 469 +++++++++++++++++++\n release-pipeline/injector/governance.py            |  26 +-\n release-pipeline/injector/governance_cli.py        |  95 +++-\n release-pipeline/injector/proxy_server.py          | 147 ++++--\n release-pipeline/injector/release_authorization.py |  44 +-\n release-pipeline/injector/remote_audit_anchor.py   | 230 ++++++++++\n release-pipeline/injector/trust_policy.py          | 114 +++++\n release-pipeline/manifest/release_manifest.json    |   6 +-\n release-pipeline/tests/test_governance.py          |   1 +\n release-pipeline/tests/test_governance_006.py      | 408 +++++++++++++++++\n .../tests/windows_instance_validation.py           |   2 +\n .../tests/windows_instance_validation_006.py       | 496 +++++++++++++++++++++\n release-pipeline/tools/authorize_release.py        |   8 +-\n release-pipeline/trust/README.md                   |  36 +-\n .../trust/production_trust_policy.json             |  15 +\n release-pipeline/trust/remote_audit_anchor.json    |  11 +\n 20 files changed, 2115 insertions(+), 108 deletions(-)",
+      "files": [
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/AiResponse.java",
+        "copilot-core/src/main/java/com/mg4x/copilot/gateway/OpenAiCompatAiGateway.java",
+        "copilot-core/src/test/java/com/mg4x/copilot/CopilotCoreTest.java",
+        "copilot-core/src/test/java/com/mg4x/copilot/gateway/GatewaySecurityTest.java",
+        "release-pipeline/ci/release_006_pipeline.py",
+        "release-pipeline/injector/governance.py",
+        "release-pipeline/injector/governance_cli.py",
+        "release-pipeline/injector/proxy_server.py",
+        "release-pipeline/injector/release_authorization.py",
+        "release-pipeline/injector/remote_audit_anchor.py",
+        "release-pipeline/injector/trust_policy.py",
+        "release-pipeline/manifest/release_manifest.json",
+        "release-pipeline/tests/test_governance.py",
+        "release-pipeline/tests/test_governance_006.py",
+        "release-pipeline/tests/windows_instance_validation.py",
+        "release-pipeline/tests/windows_instance_validation_006.py",
+        "release-pipeline/tools/authorize_release.py",
+        "release-pipeline/trust/README.md",
+        "release-pipeline/trust/production_trust_policy.json",
+        "release-pipeline/trust/remote_audit_anchor.json"
+      ]
+    },
+    {
+      "commit": "54361e499518f332cf9c2994c4bcadfab746d0aa",
+      "parents": [
+        "d6ca691777ab4d3473bfdbdf3ba72290a808de6f"
+      ],
+      "date": "2026-12-25T23:23:45+08:00",
+      "subject": "test(rc1-remediation-006): record 223 JVM test results including verified-real gateway tests",
+      "stat": "test-results/junit-voice-core-all.txt | 40 +++++++++++++++++------------------\n test-results/voice-core-summary.json  |  6 +++---\n 2 files changed, 23 insertions(+), 23 deletions(-)",
+      "files": [
+        "test-results/junit-voice-core-all.txt",
+        "test-results/voice-core-summary.json"
+      ]
+    },
+    {
+      "commit": "d834abc3911d11b6b1ef07b07285720f7cc302ba",
+      "parents": [
+        "54361e499518f332cf9c2994c4bcadfab746d0aa"
+      ],
+      "date": "2026-12-25T23:24:47+08:00",
+      "subject": "fix(ci-006): correct so entry key and clean ephemeral signing dir before test signing",
+      "stat": "release-pipeline/ci/release_006_pipeline.py | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)",
+      "files": [
+        "release-pipeline/ci/release_006_pipeline.py"
+      ]
+    },
+    {
+      "commit": "86073c09401e4bbe814446228aab24a7a438d6fa",
+      "parents": [
+        "d834abc3911d11b6b1ef07b07285720f7cc302ba"
+      ],
+      "date": "2026-12-25T23:51:23+08:00",
+      "subject": "fix(rc1-remediation-007): enforce trust policy, remote anchor and 24h authorization",
+      "stat": "release-pipeline/ci/release_006_pipeline.py        |  26 +-\n release-pipeline/injector/governance.py            |  64 ++-\n release-pipeline/injector/governance_cli.py        |  90 ++--\n release-pipeline/injector/proxy_server.py          |  57 +-\n release-pipeline/injector/release_authorization.py |  30 +-\n release-pipeline/injector/remote_audit_anchor.py   |   7 +\n release-pipeline/injector/trust_policy.py          |   4 +\n release-pipeline/tests/local_https_anchor.py       | 132 +++++\n release-pipeline/tests/test_governance.py          | 160 ++++--\n release-pipeline/tests/test_governance_006.py      | 132 ++++-\n .../tests/windows_instance_validation_007.py       | 599 +++++++++++++++++++++\n 11 files changed, 1164 insertions(+), 137 deletions(-)",
+      "files": [
+        "release-pipeline/ci/release_006_pipeline.py",
+        "release-pipeline/injector/governance.py",
+        "release-pipeline/injector/governance_cli.py",
+        "release-pipeline/injector/proxy_server.py",
+        "release-pipeline/injector/release_authorization.py",
+        "release-pipeline/injector/remote_audit_anchor.py",
+        "release-pipeline/injector/trust_policy.py",
+        "release-pipeline/tests/local_https_anchor.py",
+        "release-pipeline/tests/test_governance.py",
+        "release-pipeline/tests/test_governance_006.py",
+        "release-pipeline/tests/windows_instance_validation_007.py"
+      ]
+    },
+    {
+      "commit": "2912dd9859d7df395e2cdb593101e3c922fc46c5",
+      "parents": [
+        "86073c09401e4bbe814446228aab24a7a438d6fa"
+      ],
+      "date": "2026-12-26T00:37:48+08:00",
+      "subject": "test(rc1-remediation-008): add isolated change-control validation harness",
+      "stat": ".../tests/change_control_validation_008.py         | 672 +++++++++++++++++++++\n 1 file changed, 672 insertions(+)",
+      "files": [
+        "release-pipeline/tests/change_control_validation_008.py"
+      ]
+    },
+    {
+      "commit": "8bf1158940279ab49d2ab1c9afd22c3c95bbeeae",
+      "parents": [
+        "2912dd9859d7df395e2cdb593101e3c922fc46c5"
+      ],
+      "date": "2026-12-26T01:05:08+08:00",
+      "subject": "test(rc1-remediation-009): add isolated SSH/change-control validation harness",
+      "stat": ".../tests/change_control_validation_009.py         | 638 +++++++++++++++++++++\n 1 file changed, 638 insertions(+)",
+      "files": [
+        "release-pipeline/tests/change_control_validation_009.py"
+      ]
+    },
+    {
+      "commit": "53997a03110b49750552289ce502899e8e980ac2",
+      "parents": [
+        "8bf1158940279ab49d2ab1c9afd22c3c95bbeeae"
+      ],
+      "date": "2026-12-26T01:24:16+08:00",
+      "subject": "fix(rc1-remediation-010): enforce runtime production policy, bind rules to authorization, rollback failed rule switch",
+      "stat": "release-pipeline/injector/governance.py            | 221 +++++++++-----\n release-pipeline/injector/proxy_server.py          |  23 +-\n release-pipeline/injector/release_authorization.py |  35 ++-\n release-pipeline/injector/remote_audit_anchor.py   |  25 +-\n release-pipeline/injector/trust_policy.py          |  16 +-\n release-pipeline/manifest/release_manifest.json    |   2 +-\n release-pipeline/tests/test_governance.py          |  47 ++-\n release-pipeline/tests/test_governance_006.py      |  26 +-\n release-pipeline/tests/test_governance_010.py      | 325 +++++++++++++++++++++\n release-pipeline/tools/authorize_release.py        |  16 +\n 10 files changed, 625 insertions(+), 111 deletions(-)",
+      "files": [
+        "release-pipeline/injector/governance.py",
+        "release-pipeline/injector/proxy_server.py",
+        "release-pipeline/injector/release_authorization.py",
+        "release-pipeline/injector/remote_audit_anchor.py",
+        "release-pipeline/injector/trust_policy.py",
+        "release-pipeline/manifest/release_manifest.json",
+        "release-pipeline/tests/test_governance.py",
+        "release-pipeline/tests/test_governance_006.py",
+        "release-pipeline/tests/test_governance_010.py",
+        "release-pipeline/tools/authorize_release.py"
+      ]
+    },
+    {
+      "commit": "bb222b80bbc76429efd1296d6597e374cfde423f",
+      "parents": [
+        "53997a03110b49750552289ce502899e8e980ac2"
+      ],
+      "date": "2026-12-26T01:27:23+08:00",
+      "subject": "fix(rc1-remediation-010): enforce production policy at governance CLI and rule-switch boundaries",
+      "stat": "release-pipeline/injector/governance.py       | 12 +++++---\n release-pipeline/injector/governance_cli.py   | 10 +++++--\n release-pipeline/tests/test_governance.py     | 15 ++++++----\n release-pipeline/tests/test_governance_006.py |  5 ++--\n release-pipeline/tests/test_governance_010.py | 41 +++++++++++++++++++++++++--\n 5 files changed, 67 insertions(+), 16 deletions(-)",
+      "files": [
+        "release-pipeline/injector/governance.py",
+        "release-pipeline/injector/governance_cli.py",
+        "release-pipeline/tests/test_governance.py",
+        "release-pipeline/tests/test_governance_006.py",
+        "release-pipeline/tests/test_governance_010.py"
+      ]
+    }
+  ]
+}

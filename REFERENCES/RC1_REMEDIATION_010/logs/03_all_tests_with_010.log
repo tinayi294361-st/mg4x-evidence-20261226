@@ -1,0 +1,74 @@
+test_abnormal_process_exit_and_partial_write_detected (test_governance.GovernanceTest.test_abnormal_process_exit_and_partial_write_detected) ... ok
+test_authorization_tool_refuses_private_key_inside_injector (test_governance.GovernanceTest.test_authorization_tool_refuses_private_key_inside_injector) ... ok
+test_authorization_validity_over_24_hours_rejected (test_governance.GovernanceTest.test_authorization_validity_over_24_hours_rejected) ... ok
+test_chain_detects_delete_modify_reorder_and_insert (test_governance.GovernanceTest.test_chain_detects_delete_modify_reorder_and_insert) ... ok
+test_cli_verify_and_status_reject_bad_chain (test_governance.GovernanceTest.test_cli_verify_and_status_reject_bad_chain) ... ok
+test_corrupt_audit_stops_serving (test_governance.GovernanceTest.test_corrupt_audit_stops_serving) ... ok
+test_head_anchor_mismatch_and_missing_anchor_detected (test_governance.GovernanceTest.test_head_anchor_mismatch_and_missing_anchor_detected) ... ok
+test_manifest_approved_without_signature_is_rejected (test_governance.GovernanceTest.test_manifest_approved_without_signature_is_rejected) ... ok
+test_manifest_metadata_and_rules_basic_checks_preserved (test_governance.GovernanceTest.test_manifest_metadata_and_rules_basic_checks_preserved) ... ok
+test_manifest_policy_max_validity_cannot_exceed_24h (test_governance.GovernanceTest.test_manifest_policy_max_validity_cannot_exceed_24h) ... ok
+test_missing_public_key_fails_closed (test_governance.GovernanceTest.test_missing_public_key_fails_closed) ... ok
+test_missing_remote_anchor_and_config_rejected_at_startup (test_governance.GovernanceTest.test_missing_remote_anchor_and_config_rejected_at_startup) ... ok
+test_missing_trust_policy_rejected_at_startup (test_governance.GovernanceTest.test_missing_trust_policy_rejected_at_startup) ... ok
+test_multiprocess_concurrent_append (test_governance.GovernanceTest.test_multiprocess_concurrent_append) ... ok
+test_multithread_concurrent_append (test_governance.GovernanceTest.test_multithread_concurrent_append) ... ok
+test_open_fd_is_fixed_during_serve (test_governance.GovernanceTest.test_open_fd_is_fixed_during_serve) ... ok
+test_patch_rule_file_reference_rejected (test_governance.GovernanceTest.test_patch_rule_file_reference_rejected) ... ok
+test_rc2_rc3_and_probe_cert_always_rejected (test_governance.GovernanceTest.test_rc2_rc3_and_probe_cert_always_rejected) ... ok
+test_replace_apk_or_copy_old_authorization_rejected (test_governance.GovernanceTest.test_replace_apk_or_copy_old_authorization_rejected) ... ok
+test_replay_old_log_and_partial_write_detected (test_governance.GovernanceTest.test_replay_old_log_and_partial_write_detected) ... ok
+test_rule_switch_requires_signed_auth_backup_and_audit (test_governance.GovernanceTest.test_rule_switch_requires_signed_auth_backup_and_audit) ... ok
+test_rules_tamper_rejected (test_governance.GovernanceTest.test_rules_tamper_rejected) ... ok
+test_single_process_consecutive_and_unique_ids (test_governance.GovernanceTest.test_single_process_consecutive_and_unique_ids) ... ok
+test_startup_audit_serve_verify_and_tamper (test_governance.GovernanceTest.test_startup_audit_serve_verify_and_tamper) ... ok
+test_tampered_signature_and_wrong_public_key_rejected (test_governance.GovernanceTest.test_tampered_signature_and_wrong_public_key_rejected) ... ok
+test_valid_signed_candidate_serves_and_approved_flag_not_trusted (test_governance.GovernanceTest.test_valid_signed_candidate_serves_and_approved_flag_not_trusted) ... ok
+test_cli_requires_trust_policy_and_remote_anchor (test_governance_006.Governance006Test.test_cli_requires_trust_policy_and_remote_anchor) ... ok
+test_cli_verify_records_verify_ok_and_verify_rejected (test_governance_006.Governance006Test.test_cli_verify_records_verify_ok_and_verify_rejected) ... /home/user/Doubao/chats/38461947471314178/MG4X-NavVoice-Lab-wt/remediation010-code-residuals/release-pipeline/tests/test_governance_006.py:433: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgmfkt876/auth/TEST-CANDIDATE.authorization.json' mode='r' encoding='utf-8'>
+  env = json.load(open(self.auth, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/Doubao/chats/38461947471314178/MG4X-NavVoice-Lab-wt/remediation010-code-residuals/release-pipeline/tests/test_governance_006.py:437: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgmfkt876/auth/TEST-CANDIDATE.authorization.json' mode='w' encoding='utf-8'>
+  json.dump(env, open(self.auth, "w", encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_dev_mode_policy_accepts_explicit_dev_anchor (test_governance_006.Governance006Test.test_dev_mode_policy_accepts_explicit_dev_anchor) ... ok
+test_dev_public_key_forbidden_for_production_policy (test_governance_006.Governance006Test.test_dev_public_key_forbidden_for_production_policy) ... ok
+test_expired_authorization_rejected_by_api_and_runtime (test_governance_006.Governance006Test.test_expired_authorization_rejected_by_api_and_runtime) ... ok
+test_identity_bindings_reject_mismatched_signed_authorization (test_governance_006.Governance006Test.test_identity_bindings_reject_mismatched_signed_authorization) ... ok
+test_missing_expires_at_and_invalid_window_rejected (test_governance_006.Governance006Test.test_missing_expires_at_and_invalid_window_rejected) ... ok
+test_missing_policy_or_anchor_rejected_at_governance_boundary (test_governance_006.Governance006Test.test_missing_policy_or_anchor_rejected_at_governance_boundary) ... ok
+test_nan_authorized_at_timezone_required (test_governance_006.Governance006Test.test_nan_authorized_at_timezone_required) ... ok
+test_production_simulated_requires_explicit_test_switch (test_governance_006.Governance006Test.test_production_simulated_requires_explicit_test_switch) ... ok
+test_remote_anchor_config_is_not_configured_and_https_only (test_governance_006.Governance006Test.test_remote_anchor_config_is_not_configured_and_https_only) ... ok
+test_remote_anchor_detects_old_head_replay_missing_and_unavailable (test_governance_006.Governance006Test.test_remote_anchor_detects_old_head_replay_missing_and_unavailable) ... /home/user/Doubao/chats/38461947471314178/MG4X-NavVoice-Lab-wt/remediation010-code-residuals/release-pipeline/tests/test_governance_006.py:322: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpj5pwafha/injector_audit.jsonl'>
+  old_log = open(self.audit, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/Doubao/chats/38461947471314178/MG4X-NavVoice-Lab-wt/remediation010-code-residuals/release-pipeline/tests/test_governance_006.py:323: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpj5pwafha/injector_audit.jsonl.head'>
+  old_head = open(self.audit + ".head", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_remote_anchor_detects_tamper_delete_insert_reorder_and_rollback (test_governance_006.Governance006Test.test_remote_anchor_detects_tamper_delete_insert_reorder_and_rollback) ... /home/user/Doubao/chats/38461947471314178/MG4X-NavVoice-Lab-wt/remediation010-code-residuals/release-pipeline/tests/test_governance_006.py:343: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp3eolf52e/injector_audit.jsonl'>
+  good = open(self.audit, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/Doubao/chats/38461947471314178/MG4X-NavVoice-Lab-wt/remediation010-code-residuals/release-pipeline/tests/test_governance_006.py:344: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp3eolf52e/injector_audit.jsonl.head'>
+  good_head = open(self.audit + ".head", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_repo_production_policy_is_not_configured_and_fails_closed (test_governance_006.Governance006Test.test_repo_production_policy_is_not_configured_and_fails_closed) ... ok
+test_rules_startup_refused_logged_on_bad_package_binding (test_governance_006.Governance006Test.test_rules_startup_refused_logged_on_bad_package_binding) ... ok
+test_rules_with_remote_anchor_bootstraps_serves_anchors_and_fails_closed (test_governance_006.Governance006Test.test_rules_with_remote_anchor_bootstraps_serves_anchors_and_fails_closed) ... ok
+test_validity_max_24h_enforced_by_api_and_governance (test_governance_006.Governance006Test.test_validity_max_24h_enforced_by_api_and_governance) ... ok
+test_authorize_release_cli_binds_rules_and_requires_rules_argument (test_governance_010.Governance010Test.test_authorize_release_cli_binds_rules_and_requires_rules_argument) ... ok
+test_cli_verify_and_rule_switch_require_production_by_default (test_governance_010.Governance010Test.test_cli_verify_and_rule_switch_require_production_by_default) ... ok
+test_governance_boundary_require_production_rejects_dev_policy (test_governance_010.Governance010Test.test_governance_boundary_require_production_rejects_dev_policy) ... ok
+test_old_authorization_without_rules_binding_rejected (test_governance_010.Governance010Test.test_old_authorization_without_rules_binding_rejected) ... ok
+test_rule_switch_rejects_unsigned_patch_tamper_without_touching_state (test_governance_010.Governance010Test.test_rule_switch_rejects_unsigned_patch_tamper_without_touching_state) ... ok
+test_rule_switch_remote_publish_failure_rolls_back_all_local_state (test_governance_010.Governance010Test.test_rule_switch_remote_publish_failure_rolls_back_all_local_state) ... ok
+test_runtime_rejects_dev_policy_by_default (test_governance_010.Governance010Test.test_runtime_rejects_dev_policy_by_default) ... ok
+test_tampered_patch_rejected_by_signed_rules_binding (test_governance_010.Governance010Test.test_tampered_patch_rejected_by_signed_rules_binding) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 3.672s
+
+OK

@@ -1,0 +1,197 @@
+=== target branch HEAD/tree ===
+25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9
+9e30de4954a51177f4cd56a8d0379404a45958cd
+
+=== production Kotlin file list (target branch) ===
+app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeLaunchActivity.kt
+app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeProtocol.kt
+app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt
+app/src/main/kotlin/com/mg4x/appbridge/capability/AppCapability.kt
+app/src/main/kotlin/com/mg4x/appbridge/capability/AppCapabilityRepository.kt
+app/src/main/kotlin/com/mg4x/appbridge/compat/AppCompat.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/AppEntry.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/AppScanner.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/BootEventReceiver.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/DiagnosticsStore.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/FavoriteStore.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/KnownTargets.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/LaunchEngine.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/LaunchLogStore.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/PackageNames.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/Prefs.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/ShortcutPublisher.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/ShortcutStore.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/SignalConfidence.kt
+app/src/main/kotlin/com/mg4x/appbridge/data/UsageAccess.kt
+app/src/main/kotlin/com/mg4x/appbridge/diagnostic/TaskEventLogger.kt
+app/src/main/kotlin/com/mg4x/appbridge/guard/SystemGuard.kt
+app/src/main/kotlin/com/mg4x/appbridge/launch/CallerPolicy.kt
+app/src/main/kotlin/com/mg4x/appbridge/launch/CallerVerifier.kt
+app/src/main/kotlin/com/mg4x/appbridge/launch/InternalUiOpenApp.kt
+app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt
+app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchStateMachine.kt
+app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt
+app/src/main/kotlin/com/mg4x/appbridge/oem/OemCapabilityRegistry.kt
+app/src/main/kotlin/com/mg4x/appbridge/security/CapabilityPermissionRegistry.kt
+app/src/main/kotlin/com/mg4x/appbridge/security/LaunchRequestDeduplicator.kt
+app/src/main/kotlin/com/mg4x/appbridge/security/RequestValidator.kt
+app/src/main/kotlin/com/mg4x/appbridge/security/SecureBridgeRequestGate.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngineRuntime.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/TaskModels.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/TaskRepository.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/TaskStateMachine.kt
+app/src/main/kotlin/com/mg4x/appbridge/task/TaskValidator.kt
+app/src/main/kotlin/com/mg4x/appbridge/ui/AppListAdapter.kt
+app/src/main/kotlin/com/mg4x/appbridge/ui/DiagnosticsActivity.kt
+app/src/main/kotlin/com/mg4x/appbridge/ui/DiagnosticsExport.kt
+app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt
+app/src/main/kotlin/com/mg4x/appbridge/ui/RecoveryCenterActivity.kt
+app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt
+
+=== changed files baseline->final ===
+M	BUILDING.md
+M	app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeLaunchActivity.kt
+M	app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt
+M	app/src/main/kotlin/com/mg4x/appbridge/data/KnownTargets.kt
+A	app/src/main/kotlin/com/mg4x/appbridge/launch/InternalUiOpenApp.kt
+M	app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt
+A	app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt
+M	app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt
+M	app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt
+M	app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt
+M	app/src/test/kotlin/com/mg4x/appbridge/launch/LaunchCoordinatorTest.kt
+A	app/src/test/kotlin/com/mg4x/appbridge/launch/OpenAppArchitectureTest.kt
+A	app/src/test/kotlin/com/mg4x/appbridge/launch/OpenAppEntryGateTest.kt
+A	app/src/test/kotlin/com/mg4x/appbridge/launch/OpenAppGateTest.kt
+M	app/src/test/kotlin/com/mg4x/appbridge/security/SecureBridgeRequestGateTest.kt
+D	tools/ci_keystore.sh
+D	tools/gen_keystore.sh
+A	tools/read-version.mjs
+M	tools/verify_project.mjs
+A	tools/version-check.mjs
+A	tools/versioning.mjs
+A	tools/versioning.test.mjs
+
+=== OPEN_APP references in production ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeLaunchActivity.kt:14: * 与统一 OPEN_APP 安全门禁（OpenAppGate）。车辆安全上下文缺失时返回 BLOCKED。
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeProtocol.kt:16: *   OPEN_APP 通过启动协调器执行；CHECK_APP 通过 Task Engine 做只读检查；其他 action 必须拒绝，不得回落到启动流程。
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:32: * OPEN_APP is admitted here then MUST pass the unified OpenAppGate; CHECK_APP
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:116:                            Operation.OPEN_APP -> OpenAppGateRuntime.get(applicationContext).request(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:16:/** Unified result of the OPEN_APP security gate. */
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:72:        "没有可信车辆安全上下文提供者；OPEN_APP 保持 BLOCKED"
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:86:                result.detail.ifBlank { "车辆安全上下文不可用；OPEN_APP 保持 BLOCKED" }
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:91:                result.detail.ifBlank { "车辆安全上下文校验失败；OPEN_APP 保持 BLOCKED" }
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:135:                        "车辆安全状态为 UNKNOWN；默认拒绝 OPEN_APP"
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:140:                        "车辆当前不满足安全启动条件；OPEN_APP 保持 BLOCKED"
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:167: * The ONE admission gate for OPEN_APP.
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:173: * The production runtime wires no trusted vehicle provider, so all OPEN_APP
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:188:            action = "OPEN_APP",
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:235:                "获取车辆安全上下文超时（${contextTimeoutMs}ms）；OPEN_APP 保持 BLOCKED"
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:258:                operation = "OPEN_APP",
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:266:                OpenAppDecision(OpenAppGateStatus.BLOCKED, "AUDIT_LOG_UNAVAILABLE", "无法写入安全审计日志；拒绝 OPEN_APP"),
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:283:            operation = "OPEN_APP",
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:335:            operation = "OPEN_APP",
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/security/CapabilityPermissionRegistry.kt:9:    OPEN_APP("OPEN_APP"),
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/security/SecureBridgeRequestGate.kt:49:        // CHECK_APP is a read-only PackageManager inspection; OPEN_APP is the
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/security/SecureBridgeRequestGate.kt:52:        if (operation != Operation.OPEN_APP && operation != Operation.CHECK_APP) {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt:10: * OPEN_APP deliberately remains unavailable here until a trusted Vehicle Context
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt:46:        // as the unified entry gate and never authorizes OPEN_APP here.
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt:47:        if (step.action == "OPEN_APP") return OpenAppPolicy.noTrustedProvider().reason
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskValidator.kt:9:    val REGISTERED_ACTIONS: Set<String> = setOf("OPEN_APP", "CHECK_APP")
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskValidator.kt:54:            if (step.action == "OPEN_APP" && step.targetPackage.isNullOrBlank()) {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskValidator.kt:55:                return bad("INVALID_PARAMETERS", "OPEN_APP 缺少合法 targetPackage")
+
+=== OpenAppGate/Runtime/InternalUiOpenApp references in production ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeLaunchActivity.kt:8:import com.mg4x.appbridge.launch.OpenAppGateRuntime
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/BridgeLaunchActivity.kt:25:        val outcome = OpenAppGateRuntime.get(applicationContext).request(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:10:import com.mg4x.appbridge.launch.OpenAppGateRuntime
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:116:                            Operation.OPEN_APP -> OpenAppGateRuntime.get(applicationContext).request(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/InternalUiOpenApp.kt:10:object InternalUiOpenApp {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/InternalUiOpenApp.kt:13:        return OpenAppGateRuntime.get(appContext).request(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:176:class OpenAppGate(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:397:object OpenAppGateRuntime {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:403:            instance ?: OpenAppGate(context.applicationContext).also { instance = it }
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt:35:import com.mg4x.appbridge.launch.InternalUiOpenApp
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt:165:        val outcome = InternalUiOpenApp.request(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt:16:import com.mg4x.appbridge.launch.InternalUiOpenApp
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt:80:        val outcome = InternalUiOpenApp.request(
+
+=== LaunchCoordinator references in production ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:9:import com.mg4x.appbridge.launch.LaunchCoordinator
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:29: * implemented action allowlist -> LaunchCoordinator.
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:39:        LaunchCoordinator.Outcome(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:54:    private fun encodeOutcome(outcome: LaunchCoordinator.Outcome): String =
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:62:    private fun decodeOutcome(requestId: String, raw: String): LaunchCoordinator.Outcome? =
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:65:            LaunchCoordinator.Outcome(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:152:                                LaunchCoordinator.Outcome(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/InternalUiOpenApp.kt:11:    fun request(context: Context, targetPackage: String, source: String): LaunchCoordinator.Outcome {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:22:object LaunchCoordinator {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:158:    val onFinal: ((LaunchCoordinator.Outcome) -> Unit)?
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:162:    val outcome: LaunchCoordinator.Outcome,
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:171: * [LaunchCoordinator.performApprovedLaunch].
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:183:    private val launcher: (ApprovedOpenApp) -> LaunchCoordinator.Outcome = { request ->
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:184:        LaunchCoordinator.performApprovedLaunch(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:211:        onFinal: ((LaunchCoordinator.Outcome) -> Unit)? = null
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:351:        val outcome = LaunchCoordinator.Outcome(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/security/SecureBridgeRequestGate.kt:51:        // may fall through to LaunchCoordinator.launch().
+
+=== LaunchCoordinator.submit anywhere in target branch ===
+review-04/integrated:app/src/test/kotlin/com/mg4x/appbridge/launch/OpenAppArchitectureTest.kt:44:            text.contains("LaunchCoordinator.submit") || text.contains("requireTrustedCaller")
+review-04/integrated:"docs/V1.2_\345\256\241\346\237\245\344\270\216\346\265\213\350\257\225\346\212\245\345\221\212.md":112:4. 启动请求响应：`LaunchCoordinator.submit` 返回耗时（`START_REQUESTED` 时间）。
+review-04/integrated:tools/verify_project.mjs:210:  return txt.includes('LaunchCoordinator.submit') || txt.includes('requireTrustedCaller');
+review-04/integrated:tools/verify_project.mjs:212:check('security: no bypass API (LaunchCoordinator.submit / requireTrustedCaller) remains', removedSubmitUsers.length === 0, removedSubmitUsers.join(', '));
+
+=== performApprovedLaunch anywhere in target branch ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/LaunchCoordinator.kt:42:    internal fun performApprovedLaunch(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:171: * [LaunchCoordinator.performApprovedLaunch].
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/launch/OpenAppGate.kt:184:        LaunchCoordinator.performApprovedLaunch(
+review-04/integrated:app/src/test/kotlin/com/mg4x/appbridge/launch/OpenAppArchitectureTest.kt:56:            path !in allowed && text.contains("performApprovedLaunch(")
+review-04/integrated:app/src/test/kotlin/com/mg4x/appbridge/launch/OpenAppArchitectureTest.kt:85:        assertFalse(shortcuts.contains("performApprovedLaunch"))
+review-04/integrated:tools/verify_project.mjs:205:  return fs.readFileSync(f, 'utf8').includes('performApprovedLaunch(');
+
+=== startActivity/startActivityForResult in production ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/data/LaunchEngine.kt:131:            context.startActivity(check.intent)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/DiagnosticsActivity.kt:125:            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/DiagnosticsExport.kt:36:            runCatching { activity.startActivity(chooser) }.onFailure {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/MainActivity.kt:101:            startActivity(Intent(this, SettingsActivity::class.java))
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/RecoveryCenterActivity.kt:158:        val ok = runCatching { startActivity(intent) }.isSuccess
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/RecoveryCenterActivity.kt:160:            val fallback = runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }.isSuccess
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/ui/SettingsActivity.kt:50:                startActivity(Intent.createChooser(share, "分享启动日志"))
+
+=== LaunchEngine launch/inspect call sites in production ===
+
+=== TaskEngine/AndroidTaskExecutionAdapter/TaskEngineRuntime references ===
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:17:import com.mg4x.appbridge.task.TaskEngineRuntime
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/bridge/SecureBridgeActivity.kt:129:                                val engine = TaskEngineRuntime.get(applicationContext)
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/AndroidTaskExecutionAdapter.kt:13:class AndroidTaskExecutionAdapter(context: Context) : TaskExecutionAdapter {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt:61:class TaskEngine(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngineRuntime.kt:9:object TaskEngineRuntime {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngineRuntime.kt:12:    private var instance: TaskEngine? = null
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngineRuntime.kt:14:    fun get(context: Context): TaskEngine {
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngineRuntime.kt:17:            instance ?: TaskEngine(
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngineRuntime.kt:19:                adapter = AndroidTaskExecutionAdapter(appContext)
+
+=== forbidden/legacy bypass tokens in production ===
+-- requireTrustedCaller
+NO_MATCH_IN_PRODUCTION
+-- KnownTargets.launch
+NO_MATCH_IN_PRODUCTION
+-- confirmedSafeContext
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt:35: * confirmedSafeContext 只是普通请求参数，不是车辆状态证明，不能作为授权依据。
+review-04/integrated:app/src/main/kotlin/com/mg4x/appbridge/task/TaskEngine.kt:43:        // Task.scenario and any "confirmedSafeContext" parameter are caller-supplied
+
+=== CI/version tooling files target branch ===
+.github/workflows/android-ci.yml
+tools/make_dist.mjs
+tools/probe_device.sh
+tools/read-version.mjs
+tools/state-machine-spec.mjs
+tools/verify_project.mjs
+tools/version-check.mjs
+tools/versioning.mjs
+tools/versioning.test.mjs
+
+=== androidTest/instrumentation files in target branch ===
+NONE
