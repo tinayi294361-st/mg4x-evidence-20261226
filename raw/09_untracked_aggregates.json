@@ -1,0 +1,87 @@
+{
+ "summary": [
+  {
+   "entry_id": "UT-01",
+   "path": "docs/plans/",
+   "files": 80,
+   "bytes": 1023193,
+   "aggregate_sha256": "2b8323d718a856455e992e2b0ba907539fe7a9738d1e4ad4843d078f02f5d060",
+   "mtime_min": "2026-12-25T23:06:16+08:00",
+   "mtime_max": "2026-12-26T02:04:56+08:00"
+  },
+  {
+   "entry_id": "UT-02",
+   "path": "legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/",
+   "files": 48,
+   "bytes": 277030,
+   "aggregate_sha256": "7b1c9dcf87573020b047495ec20fe8d316131cf055e10371543e85d6a90612aa",
+   "mtime_min": "2026-12-26T01:29:00+08:00",
+   "mtime_max": "2026-12-26T01:29:01+08:00"
+  },
+  {
+   "entry_id": "UT-03",
+   "path": "legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-007/",
+   "files": 269,
+   "bytes": 2356056,
+   "aggregate_sha256": "5c322e925498e3788a62202fc0e4b8afd4c08d6b697b7903d0904f47f2cb0418",
+   "mtime_min": "2026-12-26T01:28:30+08:00",
+   "mtime_max": "2026-12-26T01:28:31+08:00"
+  },
+  {
+   "entry_id": "UT-04",
+   "path": "legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-008/",
+   "files": 270,
+   "bytes": 2387433,
+   "aggregate_sha256": "a599f0c5f553d60892e542e5a7604c4e16ec7a439272f41e06e63ff5105d69e2",
+   "mtime_min": "2026-12-26T01:28:33+08:00",
+   "mtime_max": "2026-12-26T01:28:34+08:00"
+  },
+  {
+   "entry_id": "UT-05",
+   "path": "legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-009/",
+   "files": 271,
+   "bytes": 2419020,
+   "aggregate_sha256": "ba98629c0bbbd8118d9cf63cc7c41353cb6ef66f25b89f18c32fffc7b41d8773",
+   "mtime_min": "2026-12-26T01:28:35+08:00",
+   "mtime_max": "2026-12-26T01:28:36+08:00"
+  },
+  {
+   "entry_id": "UT-06",
+   "path": "legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-007/",
+   "files": 58,
+   "bytes": 355812,
+   "aggregate_sha256": "e8e456cc07ef913346f6de44c886342d03886284ca146161067087c3f9f0f605",
+   "mtime_min": "2026-12-26T01:28:39+08:00",
+   "mtime_max": "2026-12-26T01:28:39+08:00"
+  },
+  {
+   "entry_id": "UT-07",
+   "path": "legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-008/",
+   "files": 81,
+   "bytes": 1477840,
+   "aggregate_sha256": "d85a0289e084832fc09b11c1b41a96719fd8c6be2c9f5aacaebfdae8266a5e79",
+   "mtime_min": "2026-12-26T01:28:39+08:00",
+   "mtime_max": "2026-12-26T01:28:40+08:00"
+  },
+  {
+   "entry_id": "UT-08",
+   "path": "legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-009/",
+   "files": 163,
+   "bytes": 3527298,
+   "aggregate_sha256": "86cfdd0660e682eca33413a886e87500a0ac77db2dc0cfedc27305ebf6068f04",
+   "mtime_min": "2026-12-26T01:28:40+08:00",
+   "mtime_max": "2026-12-26T01:28:41+08:00"
+  },
+  {
+   "entry_id": "UT-09",
+   "path": "legacy/MG4X-NavVoice-Lab/deliverables/rc1-vs-009-code-diff/",
+   "files": 3,
+   "bytes": 657040,
+   "aggregate_sha256": "372cb7a540ae05e47789885af027b32c74d17a1f992c234efcf2565c13227ead",
+   "mtime_min": "2026-12-26T01:29:00+08:00",
+   "mtime_max": "2026-12-26T01:29:00+08:00"
+  }
+ ],
+ "total_files": 1243,
+ "total_bytes": 14480722
+}

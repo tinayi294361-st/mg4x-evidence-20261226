@@ -1,0 +1,82 @@
+== capture time ==
+2026-12-26 02:05:49 +0800
+== HEAD ==
+3470727cfa5b691976ef459749c27adf5e878dee
+refs/heads/main
+== refs count ==
+49
+== key refs ==
+3470727cfa5b691976ef459749c27adf5e878dee refs/heads/main
+7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf refs/heads/work/core-v0.2
+3470727cfa5b691976ef459749c27adf5e878dee refs/heads/work/source-unification
+== reflog -6 ==
+3470727 HEAD@{2026-12-26T01:50:58+08:00}: commit: chore: summarize and plan current code; import remediation-007~009, P0 remediation delivery, V0.2 engineering prototypes and plans (100 snapshots)
+e5c46de HEAD@{2026-12-26T01:39:33+08:00}: checkout: moving from work/core-v0.2 to main
+7a9fc0d HEAD@{2026-12-26T01:37:35+08:00}: commit: chore(engineering): adapt V0.2 test runner and P0 read-only scanner to unified repo layout
+c80149b HEAD@{2026-12-26T01:37:23+08:00}: checkout: moving from main to work/core-v0.2
+e5c46de HEAD@{2026-12-26T01:33:16+08:00}: checkout: moving from work/core-v0.2 to main
+c80149b HEAD@{2026-12-26T01:33:14+08:00}: cherry-pick: test(tools): add reproducible V0.2 test runner and read-only P0 scanner
+== status --porcelain=v2 --branch ==
+# branch.oid 3470727cfa5b691976ef459749c27adf5e878dee
+# branch.head main
+1 .M N... 100644 100644 100644 3fe3d8c3221a377d8efa39ca5da93aea717b5dd9 3fe3d8c3221a377d8efa39ca5da93aea717b5dd9 README.md
+1 .M N... 100644 100644 100644 3460a8d9c41e0f819c868b20900215aa0a65c63d 3460a8d9c41e0f819c868b20900215aa0a65c63d docs/CODE_INDEX.md
+1 .M N... 100644 100644 100644 3fb0e26f6f5a01880ed9906eaac4cd55b7785c43 3fb0e26f6f5a01880ed9906eaac4cd55b7785c43 docs/CURRENT_CODE_SUMMARY_AND_PLAN.md
+1 .M N... 100644 100644 100644 5c076d72f5109410aaf042a523269ada8769e099 5c076d72f5109410aaf042a523269ada8769e099 docs/SOURCE_CONSOLIDATION_REPORT.md
+1 .M N... 100644 100644 100644 0d1926bfa46fa4d376d36c12244746f644641f1f 0d1926bfa46fa4d376d36c12244746f644641f1f docs/plans/README.md
+1 .M N... 100644 100644 100644 29b527a31c2bf10eb7bca726c525ee49b8c6da99 29b527a31c2bf10eb7bca726c525ee49b8c6da99 legacy/IMPORT_MANIFEST.json
+1 .M N... 100644 100644 100644 6fae5170469c7058fe8fbf3dd747cce81ec6062b 6fae5170469c7058fe8fbf3dd747cce81ec6062b legacy/IMPORT_MANIFEST.tsv
+1 .M N... 100644 100644 100644 a984415cf8d3a3c7f649502bb10d1dcd15081838 a984415cf8d3a3c7f649502bb10d1dcd15081838 legacy/README.md
+? docs/plans/MG4X-LAUNCHER-V2-ROUND1/
+? docs/plans/MG4X-PORTFOLIO-OVERVIEW-20261226/
+? legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-010-code-residuals/
+? legacy/MG4X-NavVoice-Lab/branches/voice-012-unified-integration/
+? legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-010/
+? legacy/MG4X-NavVoice-Lab/deliverables/voice-core-unified-012/
+== status --short ==
+ M README.md
+ M docs/CODE_INDEX.md
+ M docs/CURRENT_CODE_SUMMARY_AND_PLAN.md
+ M docs/SOURCE_CONSOLIDATION_REPORT.md
+ M docs/plans/README.md
+ M legacy/IMPORT_MANIFEST.json
+ M legacy/IMPORT_MANIFEST.tsv
+ M legacy/README.md
+?? docs/plans/MG4X-LAUNCHER-V2-ROUND1/
+?? docs/plans/MG4X-PORTFOLIO-OVERVIEW-20261226/
+?? legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-010-code-residuals/
+?? legacy/MG4X-NavVoice-Lab/branches/voice-012-unified-integration/
+?? legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-010/
+?? legacy/MG4X-NavVoice-Lab/deliverables/voice-core-unified-012/
+== diff --stat (worktree vs index) ==
+ README.md                             |   9 +-
+ docs/CODE_INDEX.md                    |  22 +++--
+ docs/CURRENT_CODE_SUMMARY_AND_PLAN.md |  27 ++++--
+ docs/SOURCE_CONSOLIDATION_REPORT.md   |  10 +-
+ docs/plans/README.md                  |   2 +
+ legacy/IMPORT_MANIFEST.json           | 171 ++++++++++++++++++++++++++++++++++
+ legacy/IMPORT_MANIFEST.tsv            |   4 +
+ legacy/README.md                      |  10 +-
+ 8 files changed, 231 insertions(+), 24 deletions(-)
+== diff --cached --stat ==
+== mtimes of changed files ==
+2026-12-26 02:04:56.964209000 +0800 | 7583 | regular file | README.md
+2026-12-26 02:04:56.957969000 +0800 | 8509 | regular file | docs/CODE_INDEX.md
+2026-12-26 02:04:56.952470000 +0800 | 17436 | regular file | docs/CURRENT_CODE_SUMMARY_AND_PLAN.md
+2026-12-26 02:04:56.973583000 +0800 | 8829 | regular file | docs/SOURCE_CONSOLIDATION_REPORT.md
+2026-12-26 02:04:56.977900000 +0800 | 3682 | regular file | docs/plans/README.md
+2026-12-26 02:03:06.555040000 +0800 | 113684 | regular file | legacy/IMPORT_MANIFEST.json
+2026-12-26 02:03:10.833447000 +0800 | 26054 | regular file | legacy/IMPORT_MANIFEST.tsv
+2026-12-26 02:04:56.968929000 +0800 | 11830 | regular file | legacy/README.md
+2026-12-26 01:59:51.543283661 +0800 | 4096 | directory | docs/plans/MG4X-LAUNCHER-V2-ROUND1
+2026-12-26 02:03:10.776102634 +0800 | 4096 | directory | docs/plans/MG4X-PORTFOLIO-OVERVIEW-20261226
+2026-12-26 02:03:03.459245440 +0800 | 4096 | directory | legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-010-code-residuals
+2026-12-26 02:03:06.045859210 +0800 | 4096 | directory | legacy/MG4X-NavVoice-Lab/branches/voice-012-unified-integration
+2026-12-26 02:03:03.887755705 +0800 | 4096 | directory | legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-010
+2026-12-26 02:03:06.485767928 +0800 | 4096 | directory | legacy/MG4X-NavVoice-Lab/deliverables/voice-core-unified-012
+== .git mtimes ==
+2026-12-26 01:39:33.152423000 +0800 | 21 | .git/HEAD
+2026-12-26 01:50:58.359740000 +0800 | 3391093 | .git/index
+2026-12-26 01:50:58.399981000 +0800 | 41 | .git/refs/heads/main
+2026-12-26 01:52:23.950579000 +0800 | 41 | .git/refs/heads/work/source-unification
+2026-12-26 01:50:58.403203000 +0800 | 7826 | .git/logs/HEAD
