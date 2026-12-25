@@ -1,0 +1,47 @@
+===== git cat-file -p 7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf =====
+tree 893fea6db2ec9973b1e8a420c96f6bb582455a2b
+parent c80149b5e3870accfade0e70ea0607ebe2a360ff
+author MG4X Local Checkpoint <mg4x-local@example.invalid> 1798220255 +0800
+committer MG4X Local Checkpoint <mg4x-local@example.invalid> 1798220255 +0800
+
+chore(engineering): adapt V0.2 test runner and P0 read-only scanner to unified repo layout
+
+===== git show -s --format=raw 7a9fc0da =====
+commit 7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf
+tree 893fea6db2ec9973b1e8a420c96f6bb582455a2b
+parent c80149b5e3870accfade0e70ea0607ebe2a360ff
+author MG4X Local Checkpoint <mg4x-local@example.invalid> 1798220255 +0800
+committer MG4X Local Checkpoint <mg4x-local@example.invalid> 1798220255 +0800
+
+    chore(engineering): adapt V0.2 test runner and P0 read-only scanner to unified repo layout
+
+===== git show -s --format=fuller 7a9fc0da =====
+commit 7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf
+Author:     MG4X Local Checkpoint <mg4x-local@example.invalid>
+AuthorDate: Sat Dec 26 01:37:35 2026 +0800
+Commit:     MG4X Local Checkpoint <mg4x-local@example.invalid>
+CommitDate: Sat Dec 26 01:37:35 2026 +0800
+
+    chore(engineering): adapt V0.2 test runner and P0 read-only scanner to unified repo layout
+
+===== parents =====
+7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf c80149b5e3870accfade0e70ea0607ebe2a360ff
+
+===== ancestor checks =====
+7a9fc0da is ancestor of main: exit=1
+7a9fc0da is ancestor of work/core-v0.2: exit=0
+e5c46de77e8b5d121790d1b9c49f9a15d457348b
+merge-base(main, work/core-v0.2)=e5c46de77e8b5d121790d1b9c49f9a15d457348b
+1	6
+
+===== diff stat 7a9fc0da^..7a9fc0da =====
+ .gitignore                            |  2 ++
+ engineering/scripts/run_v02_tests.sh  |  9 +++++++--
+ engineering/tools/p0_readonly_scan.py | 19 +++++++++++++++----
+ 3 files changed, 24 insertions(+), 6 deletions(-)
+files changed: 3
+
+===== name-status 7a9fc0da^..7a9fc0da (first 120) =====
+M	.gitignore
+M	engineering/scripts/run_v02_tests.sh
+M	engineering/tools/p0_readonly_scan.py

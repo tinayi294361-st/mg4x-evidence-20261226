@@ -1,0 +1,12 @@
+== evidence_capture_start ==
+2026-12-26 01:51:46 +08 (+0800)
+== pwd ==
+/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit
+== HEAD ==
+ref: refs/heads/main
+== rev-parse HEAD ==
+3470727cfa5b691976ef459749c27adf5e878dee
+== rev-parse --abbrev-ref HEAD ==
+main
+== git version ==
+git version 2.34.1
