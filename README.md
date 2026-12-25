@@ -3,7 +3,7 @@
 本仓库是 **MG4X 全项目总览**（2026-12-26 01:40 UTC+8 快照）与最高优先级只读调查 **MG4X-REPO-INTEGRITY-INCIDENT-001** 交付物的公开只读归档，供 ChatGPT / Muse 等外部审查方直接用浏览器打开读取原文。
 
 - 被调查仓库：`MG4X-Cockpit`（本地仓库，无 remote）
-- 数据库 cutoff：**2026-12-26 02:14:00 +08:00**；post-cutoff 追加观测：**2026-12-26 02:17:54–02:21:35 +08:00**
+- 证据 cutoff：**2026-12-26 02:14:00 +08:00**；post-cutoff 追加观测：**2026-12-26 02:17:54–02:21:35 +08:00**
 - 调查性质：**只读取证**；本归档不构成任何工程实施授权
 - 调查执行：豆包（会话 `38461992454509314` / agent `m_0cwrsaftDnJ`）
 
@@ -44,11 +44,11 @@
 | 2 | [GIT_REF_AND_REFLOG_EVIDENCE.md](DELIVERABLES/02_GIT_REF_AND_REFLOG_EVIDENCE.md) | 50 条 refs 全表、引用漂移表、`.git/logs/HEAD` 原文、fsck |
 | 3 | [COMMIT_7A9FC0DA_FORENSIC_REPORT.md](DELIVERABLES/03_COMMIT_7A9FC0DA_FORENSIC_REPORT.md) | `7a9fc0da…` 对象元数据、父链（5 个 cherry-pick）、祖先关系、变更清单、会话对账 |
 | 4 | [WORKTREE_CHANGE_INVENTORY.csv](DELIVERABLES/04_WORKTREE_CHANGE_INVENTORY.csv) | 17 行工作树变更清单（WT-01…08 + UT-01…09） |
-| 5 | [UNTRACKED_FILE_SHA256.csv（节选/说明）](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md) | 原始 1,243 行逐文件 SHA-256 清单过大未完整入库；本仓库给出列定义、聚合 SHA-256 与入口链接 |
+| 5 | [UNTRACKED_FILE_SHA256.csv（说明页）](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md) | 1,243 行逐文件 SHA-256 清单说明：列定义、9 条目聚合 SHA-256、样本行、全文获取链接 |
 | 6 | [EXECUTION_SOURCE_TRACE.md](DELIVERABLES/06_EXECUTION_SOURCE_TRACE.md) | 变更来源追踪：写者会话命令—输出逐条、CONFIRMED / 推测 / UNKNOWN、不归责声明 |
 | 7 | [MAIN_BASELINE_INTEGRITY_REPORT.md](DELIVERABLES/07_MAIN_BASELINE_INTEGRITY_REPORT.md) | main 基线完整性：提交链、祖先核验、引用变化、基线可用性结论 |
 | 8 | [UNKNOWN_AND_UNRESOLVED_ITEMS.md](DELIVERABLES/08_UNKNOWN_AND_UNRESOLVED_ITEMS.md) | U-01…U-10 未解项：已知证据、影响、关闭条件 |
-| 9 | [SHA256SUMS.txt](DELIVERABLES/09_SHA256SUMS.txt) | 证据目录 27 个文件的 SHA-256 清单 |
+| 9 | [SHA256SUMS.txt](DELIVERABLES/09_SHA256SUMS.txt) | 证据目录 27 个原始文件的 SHA-256 清单 |
 
 ### 辅助记录
 
@@ -57,7 +57,16 @@
 | [README.md（证据目录）](DELIVERABLES/10_README_evidence_dir.md) | 证据目录说明、目录结构、复核方法 |
 | [EXECUTION_RECORD.md](DELIVERABLES/11_EXECUTION_RECORD.md) | 调查执行记录（含 01:35 `index.lock` 可能自身来源的自我披露） |
 
-> **未入库的大体积文件**：`UNTRACKED_FILE_SHA256.csv` 全量 1,243 行（约 419 KB）、`raw/00`–`raw/16` 原始证据全文（约 370 KB）与 `MG4X_统一证据全文_20261226.md`（约 874 KB）因体量原因未在本次提交中逐字上传。其内容、聚合 SHA-256 与可访问链接见 `DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md`；完整证据包为原会话证据目录 `MG4X-REPO-INTEGRITY-INCIDENT-001/`（`SHA256SUMS.txt` 列明 27 个文件哈希）。
+### 大体积原始文件（未逐字入库，附可访问入口）
+
+`UNTRACKED_FILE_SHA256.csv` 全量 1,243 行（419,310 B）、`raw/00`–`raw/16` 原始证据全文与 `MG4X_统一证据全文_20261226.md`（873,701 B）因体量原因未在 GitHub 逐字提交，入口与 SHA-256 见 [05 说明页](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md)：
+
+- 原始 `UNTRACKED_FILE_SHA256.csv`：<https://aka.doubaocdn.com/s/PcGw9l6aTu>
+- 完整证据包 ZIP（含 raw/00–16 + SHA256SUMS）：<https://aka.doubaocdn.com/s/5xasSQDO9J>
+- 合并全文 Markdown（874 KB）：<https://aka.doubaocdn.com/s/8S0p3bNIRF>
+- 统一证据门户单页 HTML：<https://aka.doubaocdn.com/s/eWp928H4KW>
+
+> 校验说明：本仓库 Markdown 为便于浏览的文本副本；**字节级完整性校验以完整证据包内的原文件与 `SHA256SUMS.txt` 为准**（`sha256sum -c SHA256SUMS.txt`）。
 
 ---
 
