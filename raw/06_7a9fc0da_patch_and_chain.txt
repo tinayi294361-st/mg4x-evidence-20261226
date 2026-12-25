@@ -1,0 +1,74 @@
+===== 7a9fc0d vs parent: full patch (3 files) =====
+diff --git a/.gitignore b/.gitignore
+index 4dd6263..6453747 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,3 +4,5 @@ local.properties
+ *.class
+ *.iml
+ .idea/
++/build-v02/
++/logs/
+diff --git a/engineering/scripts/run_v02_tests.sh b/engineering/scripts/run_v02_tests.sh
+index 7aa42a0..0665073 100755
+--- a/engineering/scripts/run_v02_tests.sh
++++ b/engineering/scripts/run_v02_tests.sh
+@@ -3,8 +3,13 @@
+ # Runs inside the independent copy only. No Android device, no network, no official repo writes.
+ set -euo pipefail
+ HERE="$(cd "$(dirname "$0")/../.." && pwd)"
+-if [ -d "$HERE/workspace/repo" ]; then BASE="$HERE"; else BASE="$(cd "$HERE/../.." && pwd)"; fi
+-REPO="$BASE/workspace/repo"
++if [ -d "$HERE/engineering" ]; then
++  # unified MG4X-Cockpit layout (or isolated copy root): engineering/ lives at repo root
++  BASE="$HERE"; REPO="$HERE"
++else
++  # original MG4X-MASTER-ENGINEERING-002 task layout: <task root>/workspace/repo
++  BASE="$(cd "$HERE/../.." && pwd)"; REPO="$BASE/workspace/repo"
++fi
+ JDK=/home/user/tools/jdk17/bin
+ JUNIT=/home/user/tools/junit-4.13.2.jar
+ HAM=/home/user/tools/hamcrest-core-1.3.jar
+diff --git a/engineering/tools/p0_readonly_scan.py b/engineering/tools/p0_readonly_scan.py
+index e1b1375..3bcc7ed 100755
+--- a/engineering/tools/p0_readonly_scan.py
++++ b/engineering/tools/p0_readonly_scan.py
+@@ -10,10 +10,21 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ _HERE = Path(__file__).resolve()
+-BASE = next(p for p in _HERE.parents if (p / "workspace/repo").is_dir())
+-COPY = BASE / "workspace/repo"
+-DOCS = BASE / "docs"
+-OFFICIAL = Path("/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit")
++_ROOT = next(p for p in _HERE.parents if (p / "engineering").is_dir())
++if (_ROOT / "legacy").is_dir():
++    # unified MG4X-Cockpit repository layout (legacy/ snapshots at repo root)
++    COPY = _ROOT
++    OFFICIAL = _ROOT
++    DOCS = _ROOT / "docs/plans/MG4X-MASTER-ENGINEERING-002/docs"
++else:
++    # original MG4X-MASTER-ENGINEERING-002 isolated-copy layout
++    BASE = _ROOT.parent.parent
++    COPY = BASE / "workspace/repo"
++    DOCS = BASE / "docs"
++    OFFICIAL = Path("/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit")
++_DOCS_OVERRIDE = os.environ.get("P0_SCAN_OUT")
++if _DOCS_OVERRIDE:
++    DOCS = Path(_DOCS_OVERRIDE)
+ SNAPSHOTS = {
+     "stage5": COPY / "legacy/MG4X-AppBridge/stage5",
+     "stage4": COPY / "legacy/MG4X-AppBridge/stage4",
+
+===== previous 5 cherry-picked commits (e5c46de..7a9fc0d^) =====
+c80149b5e3870accfade0e70ea0607ebe2a360ff | MG4X Local Checkpoint <mg4x-local@example.invalid> | 2026-12-26 00:56:02 +0800 | test(tools): add reproducible V0.2 test runner and read-only P0 scanner
+2a80ad419b53f203019475326d6724076c445fbf | MG4X Local Checkpoint <mg4x-local@example.invalid> | 2026-12-26 00:54:02 +0800 | test(launcher): add Launcher and DP13 fallback prototype
+419a6417c4382e4120aeafb5faa27cc80c1eec17 | MG4X Local Checkpoint <mg4x-local@example.invalid> | 2026-12-26 00:54:01 +0800 | test(data): add provenance-gated data adapters prototype
+7591418772c583cbb2c421e8f7b84549258faf34 | MG4X Local Checkpoint <mg4x-local@example.invalid> | 2026-12-26 00:54:01 +0800 | test(ai-voice): add unified AI and voice prototype
+1262663897490ac35fc6fc083d22c2f58eaef883 | MG4X Local Checkpoint <mg4x-local@example.invalid> | 2026-12-26 00:54:00 +0800 | test(core): add Cockpit Core V0.2 isolated prototype
+
+===== total stat e5c46de..7a9fc0da =====
+ engineering/scripts/run_v02_tests.sh               |  34 ++++
+ engineering/tools/p0_readonly_scan.py              | 174 +++++++++++++++++++
+ 35 files changed, 2192 insertions(+)
+files: 35

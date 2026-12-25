@@ -1,0 +1,95 @@
+===== cat-file -p 3470727c =====
+tree 1c526ef6c992c05d6b65e3553e3eb44360ff8e4e
+parent e5c46de77e8b5d121790d1b9c49f9a15d457348b
+author MG4X Lab <mg4x-lab@local> 1798221058 +0800
+committer MG4X Lab <mg4x-lab@local> 1798221058 +0800
+
+chore: summarize and plan current code; import remediation-007~009, P0 remediation delivery, V0.2 engineering prototypes and plans (100 snapshots)
+
+===== show --stat 3470727c (tail) =====
+commit 3470727cfa5b691976ef459749c27adf5e878dee
+Author:     MG4X Lab <mg4x-lab@local>
+AuthorDate: Sat Dec 26 01:50:58 2026 +0800
+Commit:     MG4X Lab <mg4x-lab@local>
+CommitDate: Sat Dec 26 01:50:58 2026 +0800
+
+    chore: summarize and plan current code; import remediation-007~009, P0 remediation delivery, V0.2 engineering prototypes and plans (100 snapshots)
+
+ README.md                                          |    12 +-
+ docs/CODE_INDEX.md                                 |    61 +-
+ docs/CURRENT_CODE_SUMMARY_AND_PLAN.md              |   144 +
+ docs/SOURCE_CONSOLIDATION_REPORT.md                |    15 +-
+ .../BLOCKER_REGISTER.md                            |    73 +
+ .../BUILD_COMPATIBILITY_MATRIX.csv                 |    18 +
+ .../DUPLICATE_AND_CONFLICT_REPORT.md               |    84 +
+ .../INTEGRATION_ROADMAP.md                         |   243 +
+ .../LEGACY_ASSET_INVENTORY.csv                     |    86 +
+ .../MODULE_DEPENDENCY_GRAPH.md                     |   156 +
+ .../MODULE_REUSE_MATRIX.csv                        |    22 +
+ .../REPOSITORY_INTEGRITY_AUDIT.md                  |   201 +
+ .../SECURITY_HISTORY_AUDIT.md                      |    99 +
+ .../MG4X-COCKPIT-INTEGRATION-AUDIT/SHA256SUMS.txt  |     9 +
+ docs/plans/MG4X-MASTER-ENGINEERING-002/README.md   |    54 +
+ .../docs/COPILOT_SIGSEGV_CASE.md                   |    56 +
+ .../docs/DELIVERY_INDEX.md                         |    38 +
+ .../docs/INDEPENDENT_REVIEW_BOUNDARY.md            |    45 +
+ .../docs/NO_ADB_INSTALL_ROLLBACK.md                |    67 +
+ .../docs/P0_01_OPEN_APP_COVERAGE.csv               |    39 +
+ .../docs/P0_02_EVIDENCE_CHAIN.json                 |    77 +
+ .../docs/PHASE_1_BASELINE_REPORT.md                |    27 +
+...
+ .../deliverables/rc1-vs-009-code-diff/README.md    |    22 +
+ .../rc1-vs-009-code-diff/SHA256SUMS_RC1_009.txt    |   540 +
+ .../rc1-vs-009-code-diff/diff_RC1_to_009.patch     | 11814 +++++++++++++++++++
+ legacy/README.md                                   |    10 +-
+ 1250 files changed, 258682 insertions(+), 36 deletions(-)
+files changed: 1250
+new files: 1244
+modified: 6
+deleted: 0
+
+===== top-level new paths (depth<=4) =====
+    266 legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-009
+    265 legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-008
+    264 legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-007
+    163 legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-009
+     81 legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-008
+     58 legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-007
+     31 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/evidence
+     17 docs/plans/MG4X-MASTER-ENGINEERING-002/docs
+      9 docs/plans/MG4X-MASTER-ENGINEERING-002/logs
+      5 "legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-009
+      5 "legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-008
+      5 "legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-007
+      5 docs/plans/MG4X-MASTER-ENGINEERING-002/next
+      4 docs/plans/MG4X-MASTER-ENGINEERING-002/manifests
+      3 legacy/MG4X-NavVoice-Lab/deliverables/rc1-vs-009-code-diff
+      3 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/diffs
+      2 docs/plans/MG4X-MASTER-ENGINEERING-002/evidence
+      1 README.md///
+      1 legacy/README.md//
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/ZIP_SHA256.txt
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/ROLLBACK_PLAN.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/RISK_REGISTER.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/PR3_SIGNING_MATERIAL_REMEDIATION_V2.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/PR3_DELETE_TRACKED_P12.sh
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/P0_SECURITY_REGRESSION_REVIEW.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/P0_SECURITY_REGRESSION_REPORT.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/P0_REMEDIATION_SELF_CHECK_FINAL.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/P0_01_UNIFIED_OPEN_APP_GATE_REMEDIATION.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/GITHUB_ACTIONS_RUNNER_EVIDENCE_V2.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/DIFF_MANIFEST.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/CI_VERSION_VALIDATION_FIX_V2.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/BUILD_RESULTS.md
+      1 legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/AUTOMATED_TEST_RESULTS.md
+      1 legacy/IMPORT_MANIFEST.tsv//
+      1 legacy/IMPORT_MANIFEST.json//
+      1 docs/SOURCE_CONSOLIDATION_REPORT.md//
+      1 docs/plans/README.md/
+      1 docs/plans/MG4X-RESEARCH-PHASE1/SHA256SUMS.txt
+      1 docs/plans/MG4X-RESEARCH-PHASE1/MG4X_VOICE_SYSTEM_RESEARCH.md
+      1 docs/plans/MG4X-RESEARCH-PHASE1/MG4X_TECHNICAL_RISK_REGISTER.md
+
+===== whether .gitignore and IMPORT_MANIFEST changed in 3470727c =====
+M	legacy/IMPORT_MANIFEST.json
+M	legacy/IMPORT_MANIFEST.tsv
