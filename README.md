@@ -57,6 +57,15 @@
 | [README.md（证据目录）](DELIVERABLES/10_README_evidence_dir.md) | 证据目录说明、目录结构、复核方法 |
 | [EXECUTION_RECORD.md](DELIVERABLES/11_EXECUTION_RECORD.md) | 调查执行记录（含 01:35 `index.lock` 可能自身来源的自我披露） |
 
+### 两份原始报告（独立复核入口，逐字节原文）
+
+| 文件 | 说明 |
+|---|---|
+| [P0_REVIEW_05_FINAL_REPORT.md](REFERENCES/P0_REVIEW_05_FINAL_REPORT.md) | `MG4X-APPBRIDGE-P0-REVIEW-05` 最终报告原文：目标 `review-04/integrated @ 25f47b31bd9fa8ae21a36cae78883f4e7b2b09e9`；A PASS / B PASS / C PASS（含追溯限制）/ D PASS（仅静态）/ E BLOCKED / F FAIL（PR#3 与 main 仍跟踪 `signing/appbridge-release.p12`）/ G PASS（可进 ChatGPT 二轮审查，不等于 P0 关闭）。SHA-256 `a249529256011c528dd752d23ee59db83f284776a8baacdd0d0bfd7eb9039c23` |
+| [RC1_REMEDIATION_010_FINAL_REPORT.md](REFERENCES/RC1_REMEDIATION_010_FINAL_REPORT.md) | `MG4X-RC1-REMEDIATION-010` 总报告原文：基准 RC1 `v2.0.0-rc1 @ c591455aeb0f6362a4360c93101017e9e83bb735`；状态 AUTH-PREP COMPLETE / STOPPED；总评 D；51/51 SIMULATED；未改现场、不能批准 RC4 / ARM64 / 8155P。SHA-256 `878e2ea1f5278d5441dcbad0a5ace179c7a51c09c3989b12cb936285abe0233c` |
+
+> 两份报告均为原文件逐字节副本（匿名下载后 SHA-256 与本地原件一致），未作任何删改。它们是被审查的原始交付物，正文结论仍待 ChatGPT / Muse 独立复核，本仓库不替其背书。
+
 ### 大体积原始文件（未逐字入库，附可访问入口）
 
 `UNTRACKED_FILE_SHA256.csv` 全量 1,243 行（419,310 B）、`raw/00`–`raw/16` 原始证据全文与 `MG4X_统一证据全文_20261226.md`（873,701 B）因体量原因未在 GitHub 逐字提交，入口与 SHA-256 见 [05 说明页](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md)：
