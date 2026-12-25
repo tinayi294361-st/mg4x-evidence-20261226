@@ -1,6 +1,6 @@
 # MG4X 证据档案（2026-12-26）
 
-本仓库是 **MG4X 全项目总览**（2026-12-26 01:40 UTC+8 快照）与最高优先级只读调查 **MG4X-REPO-INTEGRITY-INCIDENT-001** 交付物的公开只读归档，供 ChatGPT / Muse 等外部审查方直接用浏览器打开读取原文。
+本仓库是 **MG4X 全项目总览**（2026-12-26 01:40 UTC+8 快照）与最高优先级只读调查 **MG4X-REPO-INTEGRITY-INCIDENT-001** 交付物的公开只读归档，供 ChatGPT / Muse 等外部审查方直接用浏览器打开读取原文。**全部原始证据文件均已在本仓库内**（含 17 / 17 个 raw 原始文件和 5 个大体积文件），不需要登录，也不依赖外部链接。
 
 - 被调查仓库：`MG4X-Cockpit`（本地仓库，无 remote）
 - 证据 cutoff：**2026-12-26 02:14:00 +08:00**；post-cutoff 追加观测：**2026-12-26 02:17:54–02:21:35 +08:00**
@@ -40,8 +40,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| [MANIFEST.md](MANIFEST.md) | 全文件清单：GitHub 路径、本地字节数、本地 SHA-256、大文件 aka 入口、关键 Git 对象身份 |
-| [raw/README.md](raw/README.md) | 17 个 raw 原始证据的路径/大小/SHA-256；15 个已逐字节入库，10 与 12 见 aka |
+| [MANIFEST.md](MANIFEST.md) | 全文件清单：GitHub 路径、本地字节数、本地 SHA-256、关键 Git 对象身份（含 LARGE 与 raw 全部文件） |
+| [raw/README.md](raw/README.md) | 17 / 17 个 raw 原始证据的路径、大小、SHA-256 与入库状态 |
 
 ### MG4X-REPO-INTEGRITY-INCIDENT-001 规定交付物（9 份）
 
@@ -51,7 +51,7 @@
 | 2 | [GIT_REF_AND_REFLOG_EVIDENCE.md](DELIVERABLES/02_GIT_REF_AND_REFLOG_EVIDENCE.md) | 50 条 refs 全表、引用漂移表、`.git/logs/HEAD` 原文、fsck |
 | 3 | [COMMIT_7A9FC0DA_FORENSIC_REPORT.md](DELIVERABLES/03_COMMIT_7A9FC0DA_FORENSIC_REPORT.md) | `7a9fc0da…` 对象元数据、父链（5 个 cherry-pick）、祖先关系、变更清单、会话对账 |
 | 4 | [WORKTREE_CHANGE_INVENTORY.csv](DELIVERABLES/04_WORKTREE_CHANGE_INVENTORY.csv) | 17 行工作树变更清单（WT-01…08 + UT-01…09） |
-| 5 | [UNTRACKED_FILE_SHA256.csv（说明页）](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md) | 1,243 行逐文件 SHA-256 清单说明：列定义、9 条目聚合 SHA-256、样本行、全文获取链接 |
+| 5 | [UNTRACKED_FILE_SHA256.csv（说明页）](DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md) | 说明页；1,243 行完整 CSV 见 [LARGE/UNTRACKED_FILE_SHA256.csv](LARGE/UNTRACKED_FILE_SHA256.csv) |
 | 6 | [EXECUTION_SOURCE_TRACE.md](DELIVERABLES/06_EXECUTION_SOURCE_TRACE.md) | 变更来源追踪：写者会话命令—输出逐条、CONFIRMED / 推测 / UNKNOWN、不归责声明 |
 | 7 | [MAIN_BASELINE_INTEGRITY_REPORT.md](DELIVERABLES/07_MAIN_BASELINE_INTEGRITY_REPORT.md) | main 基线完整性：提交链、祖先核验、引用变化、基线可用性结论 |
 | 8 | [UNKNOWN_AND_UNRESOLVED_ITEMS.md](DELIVERABLES/08_UNKNOWN_AND_UNRESOLVED_ITEMS.md) | U-01…U-10 未解项：已知证据、影响、关闭条件 |
@@ -73,20 +73,21 @@
 
 > 两份报告均为原文件逐字节副本（匿名下载后 SHA-256 与本地原件一致），未作任何删改。它们是被审查的原始交付物，正文结论仍待 ChatGPT / Muse 独立复核，本仓库不替其背书。
 
-### raw 原始证据（已入库 15 / 17）
+### raw 原始证据（17 / 17 已入库）
 
-`raw/` 下已直接入库 15 个逐字节一致的只读采集文件：`00`–`09`、`11`、`13`–`16`（git refs 全表、`.git/logs/HEAD` 原文、`7a9fc0da` 与 `3470727c` 取证、工作树状态、wave-1/wave-2 复核、E0 摘录、02:13/02:17 状态）。完整清单见 [raw/README.md](raw/README.md)。
+`raw/` 下 17 个只读采集文件已全部逐字节入库（Git blob SHA 与本地 `git hash-object` 一致）：`00`–`16`（git refs 全表、`.git/logs/HEAD` 原文、`7a9fc0da` 与 `3470727c` 取证、工作树状态、wave-1/wave-2 复核、E0 摘录、02:13/02:17 状态、写者会话证据）。完整清单见 [raw/README.md](raw/README.md)。
 
-未入库的两个 raw 文件及大体积文件：
+### LARGE 大体积文件（全部已入库）
 
-- `raw/10_wave2_untracked_files_sha256.csv`（172,290 B，SHA-256 `90b069a4ab1efa7dfc63b1afb637924821a7af2a62e641bd8e30360b96ca0cf2`）
-- `raw/12_writer_session_evidence.md`（60,998 B，SHA-256 `184f5e69393aa687395f57e60318ef049166c4ee95b1aa2e53db99351a89f7e6`）
-- `UNTRACKED_FILE_SHA256.csv` 全量 1,243 行（419,310 B）：<https://aka.doubaocdn.com/s/PcGw9l6aTu>
-- 完整证据包 ZIP（含 raw/00–16 + SHA256SUMS）：<https://aka.doubaocdn.com/s/5xasSQDO9J>
-- 合并全文 Markdown（874 KB）：<https://aka.doubaocdn.com/s/8S0p3bNIRF>
-- 统一证据门户单页 HTML：<https://aka.doubaocdn.com/s/eWp928H4KW>
+| 文件 | 说明 |
+|---|---|
+| [UNTRACKED_FILE_SHA256.csv](LARGE/UNTRACKED_FILE_SHA256.csv) | 1,243 行逐文件 SHA-256 全量清单（419,310 B） |
+| [MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip](LARGE/MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip) | 完整证据包 ZIP（含 raw/00–16 + SHA256SUMS，239,147 B） |
+| [MG4X_统一证据全文_20261226.md](LARGE/MG4X_统一证据全文_20261226.md) | 合并全文 Markdown（873,701 B） |
+| [MG4X_统一证据总览_20261226.html](LARGE/MG4X_统一证据总览_20261226.html) | 统一证据门户单页 HTML（1,439,819 B） |
+| [MG4X_全项目总览_20261226.html](LARGE/MG4X_全项目总览_20261226.html) | 全项目总览 HTML（74,442 B） |
 
-> 校验说明：本仓库 Markdown 为便于浏览的文本副本；**字节级完整性校验以 `MANIFEST.md` 所列本地 SHA-256 及完整证据包内的原文件与 `SHA256SUMS.txt` 为准**（`sha256sum -c SHA256SUMS.txt`）。
+> 校验说明：5 个 `LARGE/` 文件由 GitHub Actions 下载、经 `sha256sum -c` 校验后提交，GitHub blob SHA 与本地 `git hash-object` 一致。**字节级完整性校验以 `MANIFEST.md` 所列本地 SHA-256 及完整证据包内的原文件与 `SHA256SUMS.txt` 为准**（`sha256sum -c SHA256SUMS.txt`）。
 
 ---
 
