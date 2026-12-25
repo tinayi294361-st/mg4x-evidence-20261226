@@ -6,7 +6,7 @@
 ## 1) EXECUTION_RECORD.md 第 5 节（行 108–115 原文要点）
 
 - 「**E0 授权前（上一轮基线核验）:** 工作树为干净（dirty=0）；**本轮 E0 首次读取（约 01:27–01:29）:** 已观测到 dirty=9（修改/未跟踪），早于 01:33 的 reflog 记录。」
-- 「**01:28:31–01:29:01:** 未跟踪目录出现：`docs/plans/`、`legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/`、`legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-007/008/009/`、对应 `deliverables/` 三个目录与 `rc1-vs-009-code-diff/`；`legacy/IMPORT_MANIFEST.json`、`.gitignore` 被修改（mtime 01:29:01）。」「
+- 「**01:28:31–01:29:01:** 未跟踪目录出现：`docs/plans/`、`legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/`、`legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-007/008/009/`、对应 `deliverables/` 三个目录与 `rc1-vs-009-code-diff/`；`legacy/IMPORT_MANIFEST.json`、`.gitignore` 被修改（mtime 01:29:01）。」
 - 「**01:33:06–01:39:33:** 外部 git 操作（reflog）：checkout 至 `work/core-v0.2`；cherry-pick `1262663`、`7591418`、`419a641`、`2a80ad4`、`c80149b`；01:37:35 commit `7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf`…；随后切回 `main`。」
 - 「**01:40:48:** 本 E0 快照瞬间读到 HEAD=`7a9fc0da...`、status 45 项（含 staged `engineering/**`）——系外部进程当时检出 `work/core-v0.2` 的状态，**不是 `main` 被移动**。」
 - 「**01:40:54 / 01:45:15:** 复核 `refs/heads/main=e5c46de77...` 未变、legacy ref `91dbd411...` 未变、当前分支 `main`、HEAD=`e5c46de77...`；工作树有 2 个修改（`.gitignore`、`legacy/IMPORT_MANIFEST.json`）+ 9 个未跟踪条目；`refs/heads/work/core-v0.2=7a9fc0da...` 为外部新分支；refs 总数 49。」

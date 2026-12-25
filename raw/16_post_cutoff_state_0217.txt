@@ -53,12 +53,12 @@ chore(legacy): sync voice-013 copilot integration branch and delivery (106 snaps
  .../android-app/src/main/AndroidManifest.xml       |   53 +
  .../src/main/assets/sherpa/zh14m/hotwords.txt      |    1 +
  .../src/main/assets/sherpa/zh14m/test_0.wav        |  Bin 0 -> 179646 bytes
- .../src/main/assets/sherpa/zh14m/tokens.txt         | 5539 ++++++++++++++++++++
+ .../src/main/assets/sherpa/zh14m/tokens.txt        | 5539 ++++++++++++++++++++
  .../com/mg4x/copilot/app/CopilotApplication.java   |   32 +
- .../java/com/mg4x/copilot/app/MainActivity.java   |  151 +
- .../mg4x/copilot/asr/AndroidSherpaAsrEngine.java  |  355 ++
- .../mg4x/copilot/host/AndroidAudioFocusPort.java  |   40 +
- .../mg4x/copilot/host/AndroidLifecyclePort.java  |   61 +
+ .../java/com/mg4x/copilot/app/MainActivity.java    |  151 +
+ .../mg4x/copilot/asr/AndroidSherpaAsrEngine.java   |  355 ++
+ .../mg4x/copilot/host/AndroidAudioFocusPort.java   |   40 +
+ .../mg4x/copilot/host/AndroidLifecyclePort.java    |   61 +
 --- show --stat --format='%H %P %ci %s' 074f58e047bf6a78107ae27e39a9352bf2206147 | tail -3
  ...212\266\346\200\201\347\237\251\351\230\265.md" |   39 +
  legacy/README.md                                   |    8 +-
