@@ -29,6 +29,7 @@ jobs:
           curl -fsSL "https://aka.doubaocdn.com/s/EFrNKnc9ye" -o /tmp/P0-REVIEW-05.zip
           curl -fsSL "https://aka.doubaocdn.com/s/niKl26jVfm" -o /tmp/RC1_REMEDIATION_010.zip
           curl -fsSL "https://aka.doubaocdn.com/s/R0X6wiHqzQ" -o /tmp/RC1_REMEDIATION_005_009_reports.zip
+          curl -fsSL "https://aka.doubaocdn.com/s/CxQA233NgH" -o /tmp/E0_PACKAGE.zip
           cat > /tmp/expected.sha256 <<'EOF'
           90b069a4ab1efa7dfc63b1afb637924821a7af2a62e641bd8e30360b96ca0cf2  raw/10_wave2_untracked_files_sha256.csv
           184f5e69393aa687395f57e60318ef049166c4ee95b1aa2e53db99351a89f7e6  raw/12_writer_session_evidence.md
@@ -41,25 +42,14 @@ jobs:
           bc216a0e451d08d40d8b13c522ff40684c087f5a5669313223d957dfddfdacad  /tmp/P0-REVIEW-05.zip
           59a19ec37729a1261a3e10f1986eb5496c103e5b52b434f68586083d8afb0820  /tmp/RC1_REMEDIATION_010.zip
           63bc88a43e93ea6838e39f9c0ba482335102c25b20ff5ad26df9e2f7a04ae07e  /tmp/RC1_REMEDIATION_005_009_reports.zip
+          8385175646633aebd8dd3ecabd1cbac909846f30652c95207f9a65697f2948b4  /tmp/E0_PACKAGE.zip
           EOF
           sha256sum -c /tmp/expected.sha256
           unzip -q -o /tmp/P0-REVIEW-05.zip -d REFERENCES
           unzip -q -o /tmp/RC1_REMEDIATION_010.zip -d REFERENCES
           unzip -q -o /tmp/RC1_REMEDIATION_005_009_reports.zip -d REFERENCES
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('README.md')
-          s = p.read_text(encoding='utf-8')
-          if 'REFERENCES/README.md' not in s:
-              s = s.replace('### 两份原始报告（独立复核入口，逐字节原文）', '### 原始报告与完整交付包（独立复核入口，逐字节原文）\n\n> 完整目录索引见 [REFERENCES/README.md](REFERENCES/README.md)：P0-REVIEW-05 全部 21 个文件、RC1-REMEDIATION-010 全部 32 个文件、RC1-REMEDIATION-005…009 的 65 份报告。')
-              p.write_text(s, encoding='utf-8')
-          m = Path('MANIFEST.md')
-          t = m.read_text(encoding='utf-8')
-          if 'REFERENCES/README.md' not in t:
-              t = t.replace('## 1. 总览与两份被审查原始报告', '## 1. 总览与两份被审查原始报告\n\n完整原始交付包目录见 `REFERENCES/README.md`（P0-REVIEW-05 全量、RC1-REMEDIATION-010 全量、RC1-005…009 reports）。')
-              m.write_text(t, encoding='utf-8')
-          PY
+          unzip -q -o /tmp/E0_PACKAGE.zip -d REFERENCES
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add raw/10_wave2_untracked_files_sha256.csv raw/12_writer_session_evidence.md LARGE REFERENCES README.md MANIFEST.md
-          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "chore(references): import packages and link README/MANIFEST index" && git push; fi
+          git add raw/10_wave2_untracked_files_sha256.csv raw/12_writer_session_evidence.md LARGE REFERENCES
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "chore(references): import E0 read-only review handoff & PR admission package" && git push; fi
