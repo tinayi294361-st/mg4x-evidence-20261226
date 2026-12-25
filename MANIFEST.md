@@ -1,0 +1,52 @@
+# 证据文件清单（MANIFEST）
+
+生成时间：2026-12-26（UTC+8）。本清单列出本地证据目录、全项目总览及大文件的 SHA-256（均为本地原件的 SHA-256，不是 GitHub 渲染后副本）。
+
+## 1. 总览与两份被审查原始报告
+
+| GitHub 路径 | 本地文件 | 字节 | SHA-256 |
+|---|---|---:|---|
+| `OVERVIEW/MG4X_全项目总览_20261226.md` | `MG4X_全项目总览_20261226.md` | 22,946 | `5e83a88c0b7a186f77a0870442bae8ded80aeeb8e9f520f8f601a79534a5dd4b` |
+| `REFERENCES/P0_REVIEW_05_FINAL_REPORT.md` | `P0_REVIEW_05_FINAL_REPORT.md` | 8,983 | `a249529256011c528dd752d23ee59db83f284776a8baacdd0d0bfd7eb9039c23` |
+| `REFERENCES/RC1_REMEDIATION_010_FINAL_REPORT.md` | `00_FINAL_REPORT_010.md` | 11,139 | `878e2ea1f5278d5441dcbad0a5ace179c7a51c09c3989b12cb936285abe0233c` |
+
+## 2. MG4X-REPO-INTEGRITY-INCIDENT-001 九份规定交付物
+
+| # | GitHub 路径 | 本地文件 | 字节 | 本地 SHA-256 |
+|---|---|---|---:|---|
+| 1 | `DELIVERABLES/01_INCIDENT_EXECUTIVE_SUMMARY.md` | `INCIDENT_EXECUTIVE_SUMMARY.md` | 15,098 | `401c4dfcc47b1f60a6f501fce94e8dc6d272716681970014ec2e00f57051ceba` |
+| 2 | `DELIVERABLES/02_GIT_REF_AND_REFLOG_EVIDENCE.md` | `GIT_REF_AND_REFLOG_EVIDENCE.md` | 24,460 | `d740acb92d0f273e5ecb7173fd6c52f5b9e606beb7ca18a8cd19df0ee4887920` |
+| 3 | `DELIVERABLES/03_COMMIT_7A9FC0DA_FORENSIC_REPORT.md` | `COMMIT_7A9FC0DA_FORENSIC_REPORT.md` | 11,429 | `cda90e06fa99afa163712406c60f7dd2a93f38abe3528583f6d7b38085966829` |
+| 4 | `DELIVERABLES/04_WORKTREE_CHANGE_INVENTORY.csv` | `WORKTREE_CHANGE_INVENTORY.csv` | 12,883 | `8c1057fa52e16257941622fd41929e224dddcb03ae22dfbc1f0ee08cd62a8cd2` |
+| 5 | `DELIVERABLES/05_UNTRACKED_FILE_SHA256_说明.md` | `UNTRACKED_FILE_SHA256.csv`（419,310 B）的说明页 | — | 原始 CSV：`ca60d700538c54c90a48cb27fc0df60e70ea8ce77ac13a396611654df5b5a596` |
+| 6 | `DELIVERABLES/06_EXECUTION_SOURCE_TRACE.md` | `EXECUTION_SOURCE_TRACE.md` | 17,291 | `67ea6d176cf53420c9055a621f6a4343c07bd44eb547d9604b992a484870e4ce` |
+| 7 | `DELIVERABLES/07_MAIN_BASELINE_INTEGRITY_REPORT.md` | `MAIN_BASELINE_INTEGRITY_REPORT.md` | 8,855 | `5e0f2bfb79058d226494a8829fcc5ecc2f1a544b0557d867c328e3fbb2fc4cf0` |
+| 8 | `DELIVERABLES/08_UNKNOWN_AND_UNRESOLVED_ITEMS.md` | `UNKNOWN_AND_UNRESOLVED_ITEMS.md` | 13,618 | `6771f96179599c648b01dc543a37792251325866049998b9882b9dbc0e479124` |
+| 9 | `DELIVERABLES/09_SHA256SUMS.txt` | `SHA256SUMS.txt` | 2,600 | `9818329ab814636441fa46000b7802c0424a0874cbf46660609e277964c422f0` |
+
+辅助记录：`README.md`（6,591 B，`1306abcbe1322d2183d6f3ed04bddf7546898dce3fe0df9f21ee3798abc54624`）；`EXECUTION_RECORD.md`（9,412 B，`927d42ae335784de4fc8eff61883e4e440bd119485046e80c59a20e55de8f511`）。
+
+> 部分 Markdown/CSV 在 GitHub 上的阅读副本与本地原件存在换行/空白字节差异（如 04 原件为 CRLF）。字节级校验请以完整证据包内原件及 `SHA256SUMS.txt` 为准；`02`、`08`、`09` 及两份 REFERENCES 报告经 blob/哈希比对与原件一致。
+
+## 3. raw 原始证据（17 个）
+
+详见 `raw/README.md`。其中 15 个已直接入库（逐字节一致），`10_wave2_untracked_files_sha256.csv`（172,290 B）与 `12_writer_session_evidence.md`（60,998 B）因体量未入库，见 aka 链接。
+
+## 4. 大体积原始文件（未逐字提交到 GitHub）
+
+| 文件 | 字节 | SHA-256 | 可访问入口 |
+|---|---:|---|---|
+| `UNTRACKED_FILE_SHA256.csv`（1,243 行全量） | 419,310 | `ca60d700538c54c90a48cb27fc0df60e70ea8ce77ac13a396611654df5b5a596` | <https://aka.doubaocdn.com/s/PcGw9l6aTu> |
+| `MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip` | 239,147 | `0018f7fc90624a9bdac7411b79fa1a75a28965fc74456314318a93c22bd88c3a` | <https://aka.doubaocdn.com/s/5xasSQDO9J> |
+| `MG4X_统一证据全文_20261226.md`（合并全文） | 873,701 | `3995fd055261a59820477a93174ae9c4e6aa399e008043b7324e02c137524692` | <https://aka.doubaocdn.com/s/8S0p3bNIRF> |
+| `MG4X_统一证据总览_20261226.html`（单页门户） | 1,439,819 | `d3f810b61a24ac2542039ca95f02f12005dea4373d5d464fe6fb59a01872c441` | <https://aka.doubaocdn.com/s/eWp928H4KW> |
+| `MG4X_全项目总览_20261226.html` | 74,442 | `84d1d2bc3459b40353bef11d0a2e667997b61bdfc7288bc2c1e79ea91aa6b82b` | 见 aka `Vx2voq9DXU`（总览 html） |
+| `build_mg4x_portal.py` | 35,755 | `56faa0029cfcae4e9d23e804513d7521576e7090c2e54ac414278d8b3aff0791` | 会话工作区脚本（未上传） |
+
+## 5. 关键 Git 对象身份（供复核）
+
+- 任务书给定 main 基线：`e5c46de77e8b5d121790d1b9c49f9a15d457348b`
+- 调查 cutoff（02:14）时 main：`ae7369dcd34f1050005a3ea52f39023722464806`
+- 调查结束后 main：`074f58e047bf6a78107ae27e39a9352bf2206147`（02:17:54，post-cutoff）
+- `work/core-v0.2`：`7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf`
+- 中间提交：`3470727cfa5b691976ef459749c27adf5e878dee`
