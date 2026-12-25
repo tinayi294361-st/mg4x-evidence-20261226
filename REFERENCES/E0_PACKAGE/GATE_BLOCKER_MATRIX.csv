@@ -1,0 +1,34 @@
+entry_id,entry_type,item,owner,gate_or_stage,conclusion,evidence_level,status,reason,next_action
+GATE-E0,stage_gate,E0 工程准入包（E0-01..06）,Muse/用户/ChatGPT,G0前置,FAIL,GOVERNANCE,PARTIAL_DELIVERED_BLOCKED,E0-01/03/04/05/06文档已交付；E0-02等待DSH七份交付物（BLOCKED）；P0-01/P0-02仍OPEN,等待DSH交付并登记；不启动E1
+GATE-E1,stage_gate,E1 P0整改（PR#1/#2/#3准入）,DSH/用户/ChatGPT,G0→E1,FAIL,GOVERNANCE,NOT_AUTHORIZED,G0未满足：DSH未交、P0-01 FAIL/OPEN、P0-02 FAIL/OPEN、PR#1 HOLD、PR#2/#3禁合并,不合并/不编码；仅E0只读
+GATE-E2,stage_gate,E2 Cockpit Core Android化与跨进程,豆包(待授权)/DSH,G1→E2,BLOCKED,GOVERNANCE,NOT_AUTHORIZED,E1未完成；无Android 11 arm64设备/KVM（BLK-09）,等待G1及设备授权
+GATE-E3,stage_gate,E3 Voice/Copilot统一与SIGSEGV,豆包(待授权)/DSH,G2→E3,BLOCKED,GOVERNANCE,NOT_AUTHORIZED,E2未完成；Copilot SIGSEGV BLOCKED（BLK-07）；无arm64真实设备,不编造根因；等待授权与设备
+GATE-E4,stage_gate,E4 Navigation/Media/Vehicle真实数据,豆包(待授权)/DSH/所有者,G3→E4,BLOCKED,GOVERNANCE,NOT_AUTHORIZED,E3未完成；导航Key/spec/Link3.12缺失（BLK-11/24）；媒体权限未授（BLK-12）；车辆只读授权无（BLK-13）,无来源保持UNKNOWN；不造假数据
+GATE-E5,stage_gate,E5 Launcher/DP13/手机互联,豆包(待授权)/DSH,G4→E5,BLOCKED,GOVERNANCE,NOT_AUTHORIZED,E2-E4未完成；无macOS/Xcode（BLK-10）；R-01未关（BLK-17）,不假设OEM权限；不宣称原厂仪表
+GATE-E6,stage_gate,E6 8155P性能/稳定性/长期测试（新P6）,豆包(待授权)/DSH/用户,G5→E6,BLOCKED,GOVERNANCE,NOT_STARTED,旧P6核心链路验证暂停；新P6未开始；无授权车机（BLK-08/20/21）,P6继续暂停；不安装未批准包
+GATE-E7,stage_gate,E7 发布准备与合规,用户/ChatGPT/法务/Muse,G6→E7,BLOCKED,GOVERNANCE,NOT_STARTED,E1-E6未完成；无正式签名/发布/合规审批,不发布；不操作真实密钥
+BLK-01,blocker,DSH P0独立复核未完成；七份交付物未到,DSH/Muse,,BLOCKED,GOVERNANCE,WAITING_FOR_DSH_DELIVERABLES,DSH P0独立复核未完成；七份交付物未到,等待DSH交付并登记，不代签
+BLK-02,blocker,P0-01全部OPEN_APP入口未覆盖且存在旁路；E0台账47行全部FAIL,DSH/豆包(授权后),,FAIL,GOVERNANCE + STATIC_READ_ONLY,OPEN,P0-01全部OPEN_APP入口未覆盖且存在旁路；E0台账47行全部FAIL,E1授权后修复+回归+DSH独立复核
+BLK-03,blocker,P0-02历史commit/blob可达；远端证据缺失；差异来源UNKNOWN,DSH/所有者,,FAIL,GOVERNANCE + STATIC_READ_ONLY,OPEN,P0-02历史commit/blob可达；远端证据缺失；差异来源UNKNOWN,补远端只读证据；密钥处置获批
+BLK-04,blocker,PR#1等待独立准入审查及合并后复验设计,DSH/ChatGPT/Muse,,BLOCKED,GOVERNANCE,HOLD,PR#1等待独立准入审查及合并后复验设计,独立PASS+合并后复验计划；不合并
+BLK-05,blocker,PR#2 P0-01未关闭，禁止合并；保留verify_project.mjs,DSH/用户,,FAIL,GOVERNANCE,HOLD,PR#2 P0-01未关闭，禁止合并；保留verify_project.mjs,P0-01关闭+独立复核；不合并
+BLK-06,blocker,PR#3 P0-02+历史密钥风险，禁止合并,DSH/用户,,FAIL,GOVERNANCE,HOLD,PR#3 P0-02+历史密钥风险，禁止合并,P0-02关闭+风险合规处置+独立复核；不合并
+BLK-07,blocker,Copilot SIGSEGV arm64未验证、根因未闭环,研发(授权后)/DSH,,BLOCKED,GOVERNANCE,BLOCKED,Copilot SIGSEGV arm64未验证、根因未闭环,剥离ASR；arm64设备复现/验证；不编造根因
+BLK-08,blocker,无MG4X510实车访问；禁止未授权装车/车辆控制,用户/项目方,,BLOCKED,GOVERNANCE,PROHIBITED/BLOCKED,无MG4X510实车访问；禁止未授权装车/车辆控制,用户明确授权设备与边界
+BLK-09,blocker,无可用Android11 arm64真机/KVM,环境/项目方,,BLOCKED,GOVERNANCE + STATIC_READ_ONLY,BLOCKED,无可用Android11 arm64真机/KVM,提供设备/环境并记录指纹
+BLK-10,blocker,无macOS/Xcode；iOS未编译/XCTest,项目方/研发,,BLOCKED,GOVERNANCE,BLOCKED,无macOS/Xcode；iOS未编译/XCTest,提供macOS/Xcode并执行构建/XCTest
+BLK-11,blocker,AMAP_API_KEY空、广播spec未确认、Link3.12/L4日志缺失,用户/项目方/高德/OEM,,BLOCKED,GOVERNANCE,BLOCKED,AMAP_API_KEY空、广播spec未确认、Link3.12/L4日志缺失,提供Key/官方规范/spec/授权复验
+BLK-12,blocker,真实MediaSession/通知使用权未验证,用户/测试/应用生态,,BLOCKED,GOVERNANCE,BLOCKED,真实MediaSession/通知使用权未验证,车机确认包名/版本并授权通知使用权测试
+BLK-13,blocker,车辆7字段无真实只读来源/无OEM授权,用户/OEM/项目方,,BLOCKED,GOVERNANCE,BLOCKED,车辆7字段无真实只读来源/无OEM授权,OEM只读授权或批准只读实验
+BLK-14,blocker,原厂仪表授权NOT_OBTAINED；DP13仅Canvas示意,OEM/项目方,,BLOCKED,GOVERNANCE,BLOCKED,原厂仪表授权NOT_OBTAINED；DP13仅Canvas示意,取得OEM接口授权；不宣称原厂仪表
+BLK-15,blocker,原车语音/AudioFocus/音区策略未知,用户/OEM/测试,,BLOCKED,GOVERNANCE,BLOCKED,原车语音/AudioFocus/音区策略未知,授权车机多场景实测
+BLK-16,blocker,Launcher5.2/Voice4.4/AppBridge1.2.6/Link3.12/Control IPA等缺失,项目方/历史维护者,,BLOCKED,GOVERNANCE,BLOCKED,Launcher5.2/Voice4.4/AppBridge1.2.6/Link3.12/Control IPA等缺失,找回则补源码/哈希/来源；否则保持缺失
+BLK-17,blocker,AppBridge V1无认证；V2未独立复核；R-01未关闭，BLE配对禁用,DSH/安全/研发(授权后),,BLOCKED,GOVERNANCE,BLOCKED,AppBridge V1无认证；V2未独立复核；R-01未关闭，BLE配对禁用,V1关闭/V2复核/R-01关闭并独立审查
+BLK-18,blocker,历史密钥/硬编码/p12/BuildConfig key未清理；无生产签名/CI fail-closed,安全/项目方/CI,,UNKNOWN,GOVERNANCE,OPEN,历史密钥/硬编码/p12/BuildConfig key未清理；无生产签名/CI fail-closed,授权轮换/吊销/历史清理；移除仓库密钥材料；CI secret scan
+BLK-19,blocker,AppBridge Stage5与Crash Sentinel同包名com.mg4x.appbridge；iOS重叠,研发(授权后)/架构,,BLOCKED,GOVERNANCE,OPEN,AppBridge Stage5与Crash Sentinel同包名com.mg4x.appbridge；iOS重叠,拆applicationId/包名/flavor；合并iOS共享模块
+BLK-20,blocker,8155P硬件/OS权限/后台/默认HOME策略未探测,用户/测试/OEM,,BLOCKED,GOVERNANCE,BLOCKED,8155P硬件/OS权限/后台/默认HOME策略未探测,授权只读device_profile探测
+BLK-21,blocker,无Android Instrumentation/跨进程/真机/车机/长稳/性能实测,测试/研发/项目方,,NOT_TESTED,GOVERNANCE + STATIC_READ_ONLY,NOT_TESTED,无Android Instrumentation/跨进程/真机/车机/长稳/性能实测,按七层测试金字塔执行并保存原始证据
+BLK-22,blocker,豆包API接入条件/费用/配额/隐私/区域未确认,项目方/商务,,UNKNOWN,GOVERNANCE,UNKNOWN,豆包API接入条件/费用/配额/隐私/区域未确认,官方文档/商务/隐私评估；确认前保持UNKNOWN
+BLK-23,blocker,Android11后台麦克风FGS/OEM唤醒策略未真机测试,用户/OEM/测试,,NOT_TESTED,GOVERNANCE,NOT_TESTED,Android11后台麦克风FGS/OEM唤醒策略未真机测试,授权真车机实测；不可用则降级按键
+BLK-24,blocker,MG4X Link3.12源码/APK与L4日志缺失，历史链路不可复验,项目方/历史维护者/用户,,BLOCKED,GOVERNANCE,BLOCKED,MG4X Link3.12源码/APK与L4日志缺失，历史链路不可复验,找回3.12/L4；授权停车复验；否则保持历史声明
+BLK-25,blocker,冻结授权：WorkBuddy暂停；不批准新研发/合并/恢复旧P6；等待DSH,用户/ChatGPT/Muse/DSH,,BLOCKED,GOVERNANCE,HOLD,冻结授权：WorkBuddy暂停；不批准新研发/合并/恢复旧P6；等待DSH,DSH七份审核完成并由用户/ChatGPT批准解除

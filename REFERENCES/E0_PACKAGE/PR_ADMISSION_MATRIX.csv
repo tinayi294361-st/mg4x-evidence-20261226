@@ -1,0 +1,23 @@
+row_id,pr_id,criterion,pass_condition,current_evidence,conclusion,evidence_level,admission_decision,owner,next_action
+PR1-01,PR #1,DSH独立准入审查,独立审查结论文件到位且哈希可验,七份DSH交付物未到；本环境无独立审查结论,BLOCKED,GOVERNANCE,HOLD,DSH/用户,等待并登记DSH七份交付物
+PR1-02,PR #1,PR diff/评审/CI现状,可核验PR元数据、diff与CI日志,本地仓库remote=0，无PR页面/CI日志；未联网访问,UNKNOWN,NONE,HOLD,用户/授权方,提供只读导出（PR diff/评审/CI日志）
+PR1-03,PR #1,P0状态关联核对,P0-01/P0-02不阻断或已关闭,P0-01 FAIL/OPEN；P0-02 FAIL/OPEN,FAIL,STATIC_READ_ONLY,HOLD,DSH/ChatGPT,按P0台账核对影响
+PR1-04,PR #1,合并后CI与安全基线复验计划,计划获批并在合并后同一commit执行留证,未合并、未执行；计划待冻结,NOT_TESTED,GOVERNANCE,HOLD,豆包/DSH,合并前冻结复验清单；合并后立即执行
+PR1-05,PR #1,独立PASS持续有效假设,不得将独立PASS等同合并后持续安全,规则禁止性要求,FAIL,GOVERNANCE,HOLD,全体,合并后复验失败即停止/回滚
+PR1-06,PR #1,合并准入决定,全部准入条件满足+用户批准,阻断未解除,FAIL,GOVERNANCE,HOLD,用户,不合并；等待独立审查
+PR2-01,PR #2,全部OPEN_APP入口覆盖且无旁路,47行台账全覆盖、无旁路、修复+测试,47行全部FAIL；原38行漏9个调用点；P0-01 OPEN,FAIL,STATIC_READ_ONLY,HOLD,豆包(待授权)/DSH,E1授权后在隔离分支修复并回归
+PR2-02,PR #2,统一安全策略/TaskEngine,所有入口经同一Core/TaskEngine策略，无public绕过,handleInternal跳过外部验证；public LaunchCoordinator.submit/LaunchEngine.launch；CrashSentinel直调Coordinator/LaunchEngine,FAIL,STATIC_READ_ONLY,HOLD,豆包(待授权)/DSH,移除/封闭旁路；统一策略
+PR2-03,PR #2,verify_project.mjs基线存在,三快照存在检查脚本,stage4/stage5/CrashSentinel-v1均有tools/verify_project.mjs,PASS,STATIC_READ_ONLY,HOLD,豆包,仅确认存在；E0未执行
+PR2-04,PR #2,PR #2保留verify_project.mjs且通过,PR diff保留脚本且运行通过,无PR diff、无运行日志、修复未实施,NOT_TESTED,NONE,HOLD,DSH/CI,合并前必须验证并留日志
+PR2-05,PR #2,回归测试与独立复核,新增入口回归测试+DSH独立PASS,无新补丁/测试/DSH结论,BLOCKED,GOVERNANCE,HOLD,DSH/用户,修复后测试+独立复核
+PR2-06,PR #2,P0-01独立关闭,DSH独立复核确认全入口无旁路,豆包自检FAIL/OPEN；DSH未出结论,FAIL,STATIC_READ_ONLY,HOLD,DSH,独立PASS前不关闭
+PR2-07,PR #2,合并准入决定,全部条件满足+用户批准,P0-01未关闭等阻断未解除,FAIL,GOVERNANCE,HOLD,用户,禁止合并/推送
+PR3-01,PR #3,本地commit/路径/blob SHA证据链,本地对象元数据可追溯,commit 91dbd411...；signing/appbridge-release.p12；blob 3507a4f7... size2702；仅legacy ref可达,PASS,GIT_METADATA_READ_ONLY,HOLD,豆包,仅证据可追溯，非风险关闭
+PR3-02,PR #3,远端commit/blob核验,远端fafbad82/40b2ddd可核验或书面确认不可得,remote=0；本地对象不存在,BLOCKED,GIT_METADATA_READ_ONLY,HOLD,仓库所有者/用户,提供远端只读证据或书面确认
+PR3-03,PR #3,本地与远端差异来源,差异来源有证据可归因,UNKNOWN_NOT_VERIFIABLE_IN_THIS_ENVIRONMENT,UNKNOWN,NONE,HOLD,DSH/所有者,无证据保持UNKNOWN
+PR3-04,PR #3,禁止覆盖消差,未覆盖文件、未清理历史，证据保留,E0未覆盖/未重写；历史对象原样保留,PASS,GIT_METADATA_READ_ONLY,HOLD,全体,后续清理/重写需另立授权
+PR3-05,PR #3,历史密钥风险处置,真实性与用途查明；轮换/吊销/历史处置获批,内容未读；真实性/使用/外泄UNKNOWN；轮换/吊销未决定,BLOCKED,NO_CONTENT_ACCESS / GOVERNANCE,HOLD,密钥所有者/安全/用户,所有者与安全审查决定；不操作真实密钥
+PR3-06,PR #3,其他敏感命名文件分类,APK-Injector _secrets/_recovery 4对象性质明确,当前main legacy树存在；内容未读；性质UNKNOWN,UNKNOWN,GIT_METADATA_READ_ONLY,HOLD,所有者/DSH,仅元数据分类，禁止未授权读取/删除
+PR3-07,PR #3,合并准入决定,全部条件满足+用户批准,P0-02未关闭；远端证据缺失；风险未处置,FAIL,GOVERNANCE,HOLD,用户,禁止合并/推送
+X-01,CROSS,当前是否批准任何PR合并,全部PR准入通过,PR#1等待独立审查；PR#2/#3禁止合并,FAIL,GOVERNANCE,HOLD,用户,不批准任何合并
+X-02,CROSS,合并后复验状态,已合并并完成同commit复验,无合并发生,NOT_TESTED,GOVERNANCE,HOLD,豆包/CI,任何合并后立即复验并保存原始日志

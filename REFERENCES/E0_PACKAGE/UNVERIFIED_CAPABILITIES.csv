@@ -1,0 +1,20 @@
+capability_id,capability,conclusion,evidence_level,current_evidence,required_action
+CAP-01,Cockpit Core Android化与Instrumentation,NOT_TESTED,NONE,仅V0.1/V0.2 JVM测试通过；无Android构建/测试运行；AIDL未编译,E2授权后在Android11 arm64设备执行
+CAP-02,ICockpitCore 11方法跨进程/Binder权限/死亡恢复,NOT_TESTED,NONE,V0.2 AIDL草稿未编译、未跨进程运行,E2实现并做Instrumentation/设备日志
+CAP-03,A–F核心链路Android进程级,NOT_TESTED,JVM (仅原型),V0.2 JVM链路夹具通过；未Android跨进程,E2在设备上逐链验证并保存原始证据
+CAP-04,Copilot SIGSEGV arm64复现/修复,BLOCKED,EMULATOR_FAIL,API30 x86_64模拟器fault addr 0x8；真实arm64未测；根因未闭环,获取arm64设备/符号；剥离ASR后复验
+CAP-05,Voice真实麦克风/ASR/TTS/AudioFocus/OEM抢占,NOT_TESTED,JVM (仅原型),JVM原型9/9；真实麦克风/FGS/音频焦点未验证,E3在授权arm64设备实测多场景
+CAP-06,外部AI（豆包）API接入条件/费用/配额/隐私,UNKNOWN,NONE,无官方文档/商务确认；豆包仅为车机外部可用应用,获取官方材料；未确认保持禁用/UNKNOWN
+CAP-07,Navigation真实地图/广播/Link3.12/原厂仪表,BLOCKED,NONE,AMAP_API_KEY空；spec未确认；Link3.12/L4缺失；历史声明不可复验,E4取得Key/规范/证据后复验；否则保持UNSUP-001
+CAP-08,Media真实MediaSession/通知使用权/7项控制,BLOCKED,NONE,目标包/版本/会话未实测；通知使用权未授权,E4真机授权测试；无权限PERM-002
+CAP-09,Vehicle 7字段只读真实数据/provenance/15s stale,BLOCKED,NONE,无OEM只读来源；仅JVM契约；控制键拒,E4 OEM授权后逐字段验证；永不控制
+CAP-10,Launcher默认HOME/OEM回退/真机降级,NOT_TESTED,JVM (仅原型),V0.2降级原型JVM2/2；未真机；不假设OEM权限,E5真机验证；默认HOME仅用户RoleManager可选
+CAP-11,DP13真实地图/原厂仪表（第4级）,BLOCKED,NONE,仅Canvas示意（CANVAS_DEMO）；OEM授权NOT_OBTAINED；不宣称原厂仪表,E5保持Canvas_DEMO/模拟徽标；OEM授权另立
+CAP-12,iOS编译/XCTest/BLE只读配对,BLOCKED,NONE,无macOS/Xcode；iOS未编译；R-01未关闭，真实BLE配对禁用,E5提供Xcode环境并关闭R-01
+CAP-13,无ADB安装与回退实机演练,NOT_TESTED,GOVERNANCE,仅有方案文档；未在授权设备演练,E5在授权设备/渠道演练并留证
+CAP-14,8155P只读device_profile/性能基线,NOT_TESTED,NONE,无设备访问/无实测；硬件/OS策略未知,E6(新P6)用户批准后只读探测
+CAP-15,长期稳定性/soak/异常恢复,NOT_TESTED,NONE,仅设计；无长稳日志,E6授权测试；阈值基线后批准
+CAP-16,P0-01运行时绕过验证（Intent/deep link/导出组件）,NOT_TESTED,NONE,E0仅静态47行台账，未发Intent/未装APK,E1修复后做动态回归+DSH独立复核
+CAP-17,P0-02远端Git对象/差异来源核验,BLOCKED,GIT_METADATA_READ_ONLY,无remote；fafbad82/40b2ddd本地不存在；差异来源UNKNOWN,所有者提供只读远端证据或书面确认不可得
+CAP-18,DSH七份独立审查交付,BLOCKED,GOVERNANCE,未到；登记表WAITING_FOR_DELIVERY,等待DSH交付并登记SHA-256；不代签
+CAP-19,原生Android APK构建/安装验证（历史上仅debug构建3 APK）,NOT_TESTED,BUILD (历史),既有Android debug构建成功仅证明可构建，不等于功能/跨进程/车机,需G0后按E2/E6在授权设备验证

@@ -1,0 +1,8 @@
+delivery_id,filename,sha256,received_status,received_at,scope_summary,independent_conclusion,evidence_level,covers_p0_01,covers_p0_02,pr_refs,residual_risk_or_conditions,reviewer_notes
+DSH-01,,,WAITING_FOR_DELIVERY,,,,,,,,,
+DSH-02,,,WAITING_FOR_DELIVERY,,,,,,,,,
+DSH-03,,,WAITING_FOR_DELIVERY,,,,,,,,,
+DSH-04,,,WAITING_FOR_DELIVERY,,,,,,,,,
+DSH-05,,,WAITING_FOR_DELIVERY,,,,,,,,,
+DSH-06,,,WAITING_FOR_DELIVERY,,,,,,,,,
+DSH-07,,,WAITING_FOR_DELIVERY,,,,,,,,,

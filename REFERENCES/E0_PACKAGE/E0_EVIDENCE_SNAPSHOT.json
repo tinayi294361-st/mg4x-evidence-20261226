@@ -1,0 +1,144 @@
+{
+  "schema": "mg4x.e0.readonly_snapshot.v1",
+  "generated_at_utc": "2026-12-25T17:40:48+00:00",
+  "generated_at_cst": "2026-12-26T01:40:48+08:00",
+  "mode": "READ_ONLY_STATIC_AND_GIT_METADATA_NO_SECRET_CONTENT",
+  "independent_copy": "/home/user/Doubao/chats/38461911638377730/MG4X-MASTER-ENGINEERING-002/workspace/repo",
+  "official_repo": "/home/user/Doubao/chats/38461911638377730/MG4X-PHASE22/repo/MG4X-Cockpit",
+  "p0_01": {
+    "three_snapshot_scan": {
+      "stage5": {
+        "files_scanned": 48,
+        "OPEN_APP_token_occurrences": 32,
+        "call_site_counts": {
+          "LaunchCoordinator\\.submit\\(": 1,
+          "LaunchEngine\\([^\\n]*\\)\\.launch\\(": 1,
+          "\\.startActivity\\(": 1,
+          "handleV1\\(": 2,
+          "handleV2\\(": 3,
+          "handleInternal\\(": 4
+        }
+      },
+      "stage4": {
+        "files_scanned": 48,
+        "OPEN_APP_token_occurrences": 27,
+        "call_site_counts": {
+          "LaunchCoordinator\\.submit\\(": 1,
+          "LaunchEngine\\([^\\n]*\\)\\.launch\\(": 1,
+          "\\.startActivity\\(": 1,
+          "handleV1\\(": 2,
+          "handleV2\\(": 3,
+          "handleInternal\\(": 4
+        }
+      },
+      "crashsentinel-v1": {
+        "files_scanned": 55,
+        "OPEN_APP_token_occurrences": 11,
+        "call_site_counts": {
+          "LaunchCoordinator\\.submit\\(": 4,
+          "LaunchEngine\\([^\\n]*\\)\\.launch\\(": 2,
+          "\\.startActivity\\(": 2,
+          "handleV1\\(": 0,
+          "handleV2\\(": 0,
+          "handleInternal\\(": 0
+        }
+      }
+    },
+    "active_source_OPEN_APP_hits": {
+      "core": 0,
+      "adapters": 0,
+      "bridges": 0,
+      "chains": 0,
+      "aidl": 0,
+      "android": 0
+    },
+    "ledger_rows": 47,
+    "conclusion": "FAIL",
+    "p0_01_gate": "OPEN",
+    "evidence_level": "STATIC_READ_ONLY",
+    "dynamic_intent_or_runtime_tests": "NOT_TESTED",
+    "independent_review": "BLOCKED_WAITING_DSH"
+  },
+  "p0_02": {
+    "official_status_rc": 0,
+    "legacy_commit": {
+      "id": "91dbd41118e54dc0c3fb706395622184e315c915",
+      "type": "commit",
+      "size": "962",
+      "refs_containing": [
+        "refs/legacy-mg4x-appbridge-crashsentinel/feature/mg4x-crash-sentinel-v1 91dbd41118e54dc0c3fb706395622184e315c915"
+      ]
+    },
+    "legacy_blob": {
+      "id": "3507a4f72f5decbc835d0aef20e1619e3dc83149",
+      "type": "blob",
+      "size": "2702",
+      "path_in_commit": "signing/appbridge-release.p12"
+    },
+    "remote_count": 0,
+    "missing_local_objects": {
+      "fafbad82": "NOT_FOUND_LOCAL_OBJECT_DB",
+      "40b2ddd": "NOT_FOUND_LOCAL_OBJECT_DB"
+    },
+    "difference_source": "UNKNOWN_NOT_VERIFIABLE_IN_THIS_ENVIRONMENT",
+    "current_main_tree_key_extension_count": 0,
+    "secret_content_read_or_printed": false,
+    "conclusion": "OPEN/FAIL",
+    "evidence_level": "STATIC_READ_ONLY_GIT_METADATA",
+    "official_head_at_snapshot_014048": "7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf",
+    "official_main_ref": "e5c46de77e8b5d121790d1b9c49f9a15d457348b",
+    "official_branch_at_recheck_014054": "main",
+    "official_head_at_recheck_014054": "e5c46de77e8b5d121790d1b9c49f9a15d457348b",
+    "official_work_core_v02_branch_ref": "7a9fc0da37c87c5b62fc5a8733ef47cd5dc671cf",
+    "official_ref_count_at_snapshot": 49,
+    "official_status_entries_at_snapshot_014048": [
+      "M  .gitignore",
+      "A  engineering/README.md",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/AiContracts.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/ContextManager.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/CopilotOrchestrator.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/DoubaoApiGate.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/ExecutionEngine.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/ModelRouter.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/ai/ToolRegistry.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/voice/AudioFocusArbiter.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/voice/VoiceContracts.java",
+      "A  engineering/ai-voice-v02/src/main/java/com/mg4x/cockpit/voice/VoiceSessionController.java",
+      "A  engineering/ai-voice-v02/src/test/java/com/mg4x/cockpit/ai/AiVoiceV02Test.java",
+      "A  engineering/core-v02/aidl/com/mg4x/cockpit/core/v2/ICockpitCoreV2.aidl",
+      "A  engineering/core-v02/aidl/com/mg4x/cockpit/core/v2/ICockpitCoreV2Listener.aidl",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/CallerIdentity.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/EventBusV2.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/IpcV2.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/IsolatedExecutor.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/OpenAppGateway.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/PermissionGate.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/ProtocolVersion.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/Provenance.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/RetryExecutor.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/ServiceSupervisor.java",
+      "A  engineering/core-v02/src/main/java/com/mg4x/cockpit/v02/StateStoreV2.java",
+      "A  engineering/core-v02/src/test/java/com/mg4x/cockpit/v02/CoreV02Test.java",
+      "A  engineering/data-v02/src/main/java/com/mg4x/cockpit/data/MediaServiceV2.java",
+      "A  engineering/data-v02/src/main/java/com/mg4x/cockpit/data/NavigationRepository.java",
+      "A  engineering/data-v02/src/main/java/com/mg4x/cockpit/data/VehicleBridgeV2.java",
+      "A  engineering/data-v02/src/test/java/com/mg4x/cockpit/data/AdaptersV02Test.java",
+      "A  engineering/launcher-v02/src/main/java/com/mg4x/cockpit/launcher/LauncherFallbackV2.java",
+      "A  engineering/launcher-v02/src/test/java/com/mg4x/cockpit/launcher/LauncherFallbackV2Test.java",
+      "A  engineering/scripts/run_v02_tests.sh",
+      "A  engineering/tools/p0_readonly_scan.py",
+      " M legacy/IMPORT_MANIFEST.json",
+      "?? docs/plans/",
+      "?? legacy/MG4X-AppBridge-CrashSentinel/p0-remediation-doubao-01/",
+      "?? legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-007/",
+      "?? legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-008/",
+      "?? legacy/MG4X-NavVoice-Lab/branches/rc1-remediation-009/",
+      "?? legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-007/",
+      "?? legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-008/",
+      "?? legacy/MG4X-NavVoice-Lab/deliverables/rc1-remediation-009/",
+      "?? legacy/MG4X-NavVoice-Lab/deliverables/rc1-vs-009-code-diff/"
+    ],
+    "workspace_integrity": "FAIL_EXTERNAL_CONCURRENT_MUTATION_NOT_BY_E0"
+  },
+  "official_observation_note": "External concurrent git activity detected; E0 did not write official repo. At 01:40:48 snapshot HEAD was transiently 7a9fc0da... on work/core-v0.2 with 45 status entries. Recheck at 01:40:54: branch=main, HEAD=e5c46de77e8b5d121790d1b9c49f9a15d457348b, status 2 modified + 9 untracked; refs/heads/main=e5c46de77..., refs/heads/work/core-v0.2=7a9fc0da..., legacy ref=91dbd411...."
+}
