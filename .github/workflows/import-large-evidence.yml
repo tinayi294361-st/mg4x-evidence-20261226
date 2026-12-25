@@ -1,4 +1,4 @@
-name: Import large evidence files
+name: Import E0 review package
 
 on:
   push:
@@ -10,46 +10,26 @@ permissions:
   contents: write
 
 jobs:
-  import-large:
+  import-e0:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download, verify, commit
+      - name: Download with retries, verify, unzip, commit
         run: |
           set -euo pipefail
-          mkdir -p LARGE
-          curl -fsSL "https://aka.doubaocdn.com/s/PmgDVEzSdv" -o "raw/10_wave2_untracked_files_sha256.csv"
-          curl -fsSL "https://aka.doubaocdn.com/s/JZ7yTlZwjT" -o "raw/12_writer_session_evidence.md"
-          curl -fsSL "https://aka.doubaocdn.com/s/PcGw9l6aTu" -o "LARGE/UNTRACKED_FILE_SHA256.csv"
-          curl -fsSL "https://aka.doubaocdn.com/s/5xasSQDO9J" -o "LARGE/MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip"
-          curl -fsSL "https://aka.doubaocdn.com/s/8S0p3bNIRF" -o "LARGE/MG4X_统一证据全文_20261226.md"
-          curl -fsSL "https://aka.doubaocdn.com/s/eWp928H4KW" -o "LARGE/MG4X_统一证据总览_20261226.html"
-          curl -fsSL "https://aka.doubaocdn.com/s/Vx2voq9DXU" -o "LARGE/MG4X_全项目总览_20261226.html"
-          curl -fsSL "https://aka.doubaocdn.com/s/Iwi2foMa0h" -o "LARGE/build_mg4x_portal.py"
-          curl -fsSL "https://aka.doubaocdn.com/s/EFrNKnc9ye" -o /tmp/P0-REVIEW-05.zip
-          curl -fsSL "https://aka.doubaocdn.com/s/niKl26jVfm" -o /tmp/RC1_REMEDIATION_010.zip
-          curl -fsSL "https://aka.doubaocdn.com/s/R0X6wiHqzQ" -o /tmp/RC1_REMEDIATION_005_009_reports.zip
-          curl -fsSL "https://aka.doubaocdn.com/s/CxQA233NgH" -o /tmp/E0_PACKAGE.zip
-          cat > /tmp/expected.sha256 <<'EOF'
-          90b069a4ab1efa7dfc63b1afb637924821a7af2a62e641bd8e30360b96ca0cf2  raw/10_wave2_untracked_files_sha256.csv
-          184f5e69393aa687395f57e60318ef049166c4ee95b1aa2e53db99351a89f7e6  raw/12_writer_session_evidence.md
-          ca60d700538c54c90a48cb27fc0df60e70ea8ce77ac13a396611654df5b5a596  LARGE/UNTRACKED_FILE_SHA256.csv
-          0018f7fc90624a9bdac7411b79fa1a75a28965fc74456314318a93c22bd88c3a  LARGE/MG4X-REPO-INTEGRITY-INCIDENT-001_evidence.zip
-          3995fd055261a59820477a93174ae9c4e6aa399e008043b7324e02c137524692  LARGE/MG4X_统一证据全文_20261226.md
-          d3f810b61a24ac2542039ca95f02f12005dea4373d5d464fe6fb59a01872c441  LARGE/MG4X_统一证据总览_20261226.html
-          84d1d2bc3459b40353bef11d0a2e667997b61bdfc7288bc2c1e79ea91aa6b82b  LARGE/MG4X_全项目总览_20261226.html
-          56faa0029cfcae4e9d23e804513d7521576e7090c2e54ac414278d8b3aff0791  LARGE/build_mg4x_portal.py
-          bc216a0e451d08d40d8b13c522ff40684c087f5a5669313223d957dfddfdacad  /tmp/P0-REVIEW-05.zip
-          59a19ec37729a1261a3e10f1986eb5496c103e5b52b434f68586083d8afb0820  /tmp/RC1_REMEDIATION_010.zip
-          63bc88a43e93ea6838e39f9c0ba482335102c25b20ff5ad26df9e2f7a04ae07e  /tmp/RC1_REMEDIATION_005_009_reports.zip
-          8385175646633aebd8dd3ecabd1cbac909846f30652c95207f9a65697f2948b4  /tmp/E0_PACKAGE.zip
-          EOF
-          sha256sum -c /tmp/expected.sha256
-          unzip -q -o /tmp/P0-REVIEW-05.zip -d REFERENCES
-          unzip -q -o /tmp/RC1_REMEDIATION_010.zip -d REFERENCES
-          unzip -q -o /tmp/RC1_REMEDIATION_005_009_reports.zip -d REFERENCES
+          fetch() {
+            local url="$1" dest="$2"
+            for i in 1 2 3 4 5 6; do
+              echo "Attempt $i: $dest"
+              if curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 --max-time 180 "$url" -o "$dest"; then return 0; fi
+              sleep 5
+            done
+            return 1
+          }
+          fetch "https://aka.doubaocdn.com/s/CxQA233NgH" /tmp/E0_PACKAGE.zip
+          echo "8385175646633aebd8dd3ecabd1cbac909846f30652c95207f9a65697f2948b4  /tmp/E0_PACKAGE.zip" | sha256sum -c -
           unzip -q -o /tmp/E0_PACKAGE.zip -d REFERENCES
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add raw/10_wave2_untracked_files_sha256.csv raw/12_writer_session_evidence.md LARGE REFERENCES
+          git add REFERENCES/E0_PACKAGE
           if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "chore(references): import E0 read-only review handoff & PR admission package" && git push; fi
